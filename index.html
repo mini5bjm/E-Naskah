@@ -2052,7 +2052,13 @@
                     ` : ''}
                   </div>
 
-                  <div class="flex items-center gap-1.5">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <!-- Tambah / Tutup Pengantar Soal (Teks / Gambar untuk beberapa nomor) -->
+                    <button type="button" data-toggle-stimulus="${index}" class="px-3 py-1.5 rounded-full ${(q.has_stimulus || q.stimulus_judul || q.stimulus_teks || q.stimulus_gambar) ? 'bg-blue-600 text-white' : 'bg-blue-50 hover:bg-blue-100 text-blue-700'} text-xs font-bold flex items-center gap-1.5 transition" title="Tambahkan teks atau gambar pengantar di atas nomor soal ini (misal: Perhatikan gambar berikut untuk menjawab soal no 28-30!)">
+                      <i data-lucide="text-quote" class="w-3.5 h-3.5"></i>
+                      <span>${(q.has_stimulus || q.stimulus_judul || q.stimulus_teks || q.stimulus_gambar) ? 'Pengantar Aktif' : '+ Pengantar Soal'}</span>
+                    </button>
+
                     <!-- Upload Gambar pada Soal -->
                     <label class="cursor-pointer px-3.5 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold flex items-center gap-1.5 transition" title="Sisipkan Gambar pada Soal">
                       <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
@@ -2071,6 +2077,39 @@
                     </button>
                   </div>
                 </div>
+
+                <!-- Pengantar / Stimulus Teks atau Gambar (Tampil di atas nomor soal ini) -->
+                ${(q.has_stimulus || q.stimulus_judul || q.stimulus_teks || q.stimulus_gambar) ? `
+                  <div class="mb-4 p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-bold text-blue-800 flex items-center gap-1.5">
+                        <i data-lucide="text-quote" class="w-3.5 h-3.5"></i> Pengantar / Stimulus (Tampil di atas Soal No. ${index + 1})
+                      </span>
+                      <button type="button" data-clear-stimulus="${index}" class="text-[11px] font-bold text-rose-600 hover:underline">Hapus Pengantar</button>
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">Perintah Pengantar (Tebal Otomatis)</label>
+                      <input type="text" data-q-field="stimulus_judul" data-idx="${index}" value="${escapeHtml(q.stimulus_judul || '')}" placeholder="Contoh: Perhatikan gambar berikut untuk menjawab soal no ${index + 1}-${index + 3} !" class="q-input w-full px-3.5 py-2 rounded-xl border border-blue-200 bg-white text-sm font-semibold focus:outline-none focus:border-blue-600" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">Isi Teks Bacaan / Kutipan (Opsional, mendukung Arab & Latin)</label>
+                      <textarea rows="2" data-q-field="stimulus_teks" data-idx="${index}" placeholder="Tuliskan teks bacaan atau kutipan di sini jika pengantar berupa teks..." class="q-input w-full px-3.5 py-2 rounded-xl border border-blue-200 bg-white text-sm focus:outline-none focus:border-blue-600 leading-relaxed">${q.stimulus_teks || ''}</textarea>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                      <label class="cursor-pointer px-3.5 py-1.5 rounded-full bg-white border border-blue-200 hover:bg-blue-100 text-blue-700 text-xs font-bold flex items-center gap-1.5 transition">
+                        <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                        <span>${q.stimulus_gambar ? 'Ganti Gambar Pengantar' : '+ Gambar Pengantar'}</span>
+                        <input type="file" accept="image/*" data-stim-img-idx="${index}" class="stim-img-input hidden" />
+                      </label>
+                      ${q.stimulus_gambar ? `
+                        <div class="inline-flex items-center gap-2 bg-white p-1.5 rounded-xl border border-blue-200">
+                          <img src="${q.stimulus_gambar}" alt="Gambar Pengantar" class="max-h-20 rounded-lg object-contain" />
+                          <button type="button" data-remove-stim-img="${index}" class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold hover:bg-rose-200 transition">Hapus</button>
+                        </div>
+                      ` : ''}
+                    </div>
+                  </div>
+                ` : ''}
 
                 <!-- Input Pertanyaan (Mendukung Campuran Arab & Latin) -->
                 <div class="mb-4">
@@ -2242,6 +2281,21 @@
         return idx >= 0 ? `<span>${String.fromCharCode(65 + idx)}.</span>` : '';
       };
 
+      const renderQuestionStimulus = (q) => {
+        if (!q.stimulus_judul && !q.stimulus_teks && !q.stimulus_gambar) return '';
+        return `
+          <div class="question-item" style="margin-top: 6px; margin-bottom: 6px; break-after: avoid;">
+            ${q.stimulus_judul ? `<div style="font-weight: bold; margin-bottom: 4px;">${formatMixedText(q.stimulus_judul)}</div>` : ''}
+            ${q.stimulus_teks ? `<div style="margin-bottom: 4px; text-align: justify;">${formatMixedText(q.stimulus_teks)}</div>` : ''}
+            ${q.stimulus_gambar ? `
+              <div style="margin: 4px 0;">
+                <img src="${q.stimulus_gambar}" style="max-height: 140px; max-width: 100%; object-fit: contain; border: 0.5pt solid #cbd5e1; border-radius: 6px; padding: 2px;" />
+              </div>
+            ` : ''}
+          </div>
+        `;
+      };
+
       const opsiLabel = (ex.kelas === "I") ? "A atau B" : (ex.kelas === "II" || ex.kelas === "III") ? "A, B, atau C" : "A, B, C, atau D";
 
       return `
@@ -2318,17 +2372,13 @@
                 <span>No. Absen : ...............</span>
               </div>
 
-              <!-- ISI NASKAH SOAL (1 ATAU 2 KOLOM OTOMATIS) -->
-              <div class="${ex.jumlah_kolom === 2 ? 'exam-columns-2' : 'exam-columns-1'}">
-                
-                <!-- BAGIAN PILIHAN GANDA -->
-                ${numberedPG.length > 0 ? `
-                  <div id="pg-instruction-heading" style="column-span: all; -webkit-column-span: all; font-weight: bold; margin-bottom: 6px;">
-                    <div style="display: flex; gap: 6px;">
-                      ${getSectionPrefix('PG')}
-                      <span>Berilah tanda silang (x) pada salah satu huruf ${opsiLabel} yang kamu anggap benar!</span>
-                    </div>
-                  </div>
+              <!-- BAGIAN PILIHAN GANDA (1 ATAU 2 KOLOM SESUAI PENGATURAN) -->
+              ${numberedPG.length > 0 ? `
+                <div id="pg-instruction-heading" style="font-weight: bold; margin-bottom: 6px; display: flex; gap: 6px;">
+                  ${getSectionPrefix('PG')}
+                  <span>Berilah tanda silang (x) pada salah satu huruf ${opsiLabel} yang kamu anggap benar!</span>
+                </div>
+                <div class="${ex.jumlah_kolom === 2 ? 'exam-columns-2' : 'exam-columns-1'}">
                   ${numberedPG.map(q => {
         const opts = ['A', 'B', 'C', 'D'].slice(0, q.opsi_jumlah || 4);
         const maxOptLen = Math.max(...opts.map(k => (q.opsi?.[k] || '').trim().length));
@@ -2359,6 +2409,7 @@
         }
 
         return `
+                      ${renderQuestionStimulus(q)}
                       <div class="question-item">
                         <div style="display: flex; align-items: flex-start; gap: 6px;">
                           <span style="min-width: 18px;">${q.displayNo}.</span>
@@ -2382,21 +2433,24 @@
                       </div>
                     `;
       }).join('')}
-                ` : ''}
+                </div>
+              ` : ''}
+
+              <!-- JENIS SOAL SELAIN PILGAN (SELALU 1 KOLOM PENUH) -->
+              <div class="exam-columns-1" style="${numberedPG.length > 0 ? 'margin-top: 10px;' : ''}">
 
                 <!-- BAGIAN BENAR / SALAH -->
                 ${numberedBS.length > 0 ? `
-                  <div style="column-span: all; -webkit-column-span: all; font-weight: bold; margin-top: 10px; margin-bottom: 6px; break-after: avoid;">
-                    <div style="display: flex; gap: 6px;">
-                      ${getSectionPrefix('BS')}
-                      <span>Berilah tanda silang (x) pada huruf B jika pernyataan benar atau S jika pernyataan salah!</span>
-                    </div>
+                  <div style="font-weight: bold; margin-top: 10px; margin-bottom: 6px; display: flex; gap: 6px; break-after: avoid;">
+                    ${getSectionPrefix('BS')}
+                    <span>Berilah tanda silang (x) pada huruf B jika pernyataan benar atau S jika pernyataan salah!</span>
                   </div>
                   ${numberedBS.map(q => {
         const ans = (q.kunci_jawaban || '').toLowerCase();
         const isB = state.showAnswerKey && (ans === 'benar' || ans === 'b');
         const isS = state.showAnswerKey && (ans === 'salah' || ans === 's');
         return `
+                    ${renderQuestionStimulus(q)}
                     <div class="question-item">
                       <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;">
                         <div style="display: flex; align-items: flex-start; gap: 6px; flex: 1;">
@@ -2421,7 +2475,7 @@
 
                 <!-- BAGIAN MENJODOHKAN -->
                 ${numberedMatch.length > 0 ? `
-                  <div style="${ex.jumlah_kolom === 2 ? 'column-span: all;' : ''} margin-top: 10px; margin-bottom: 8px; break-inside: avoid;">
+                  <div style="margin-top: 10px; margin-bottom: 8px; break-inside: avoid;">
                     <div style="font-weight: bold; margin-bottom: 6px; display: flex; gap: 6px; break-after: avoid;">
                       ${getSectionPrefix('MENJODOHKAN')}
                       <span>Jodohkan pernyataan pada kolom sebelah kiri dengan pasangan jawaban yang tepat pada kolom sebelah kanan!</span>
@@ -2476,6 +2530,7 @@
                     <span>Isilah titik-titik di bawah ini dengan jawaban yang benar!</span>
                   </div>
                   ${numberedIsian.map(q => `
+                    ${renderQuestionStimulus(q)}
                     <div class="question-item">
                       <div style="display: flex; align-items: flex-start; gap: 6px;">
                         <span style="min-width: 18px;">${q.displayNo}.</span>
@@ -2500,6 +2555,7 @@
                     <span>Jawablah pertanyaan-pertanyaan di bawah ini dengan jawaban yang benar!</span>
                   </div>
                   ${numberedUraian.map(q => `
+                    ${renderQuestionStimulus(q)}
                     <div class="question-item">
                       <div style="display: flex; align-items: flex-start; gap: 6px;">
                         <span style="min-width: 18px;">${q.displayNo}.</span>
@@ -3067,6 +3123,58 @@
             const idx = parseInt(btn.getAttribute('data-idx'));
             const key = btn.getAttribute('data-set-key');
             ex.questions[idx].kunci_jawaban = key;
+            renderApp();
+          });
+        });
+
+        // Toggle / Clear / Image Stimulus Pengantar Soal
+        document.querySelectorAll('[data-toggle-stimulus]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.getAttribute('data-toggle-stimulus'));
+            const q = ex.questions[idx];
+            const isActive = !!(q.has_stimulus || q.stimulus_judul || q.stimulus_teks || q.stimulus_gambar);
+            if (isActive && !q.stimulus_judul && !q.stimulus_teks && !q.stimulus_gambar) {
+              q.has_stimulus = false;
+            } else {
+              q.has_stimulus = !q.has_stimulus;
+            }
+            renderApp();
+          });
+        });
+
+        document.querySelectorAll('[data-clear-stimulus]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.getAttribute('data-clear-stimulus'));
+            const q = ex.questions[idx];
+            q.has_stimulus = false;
+            q.stimulus_judul = '';
+            q.stimulus_teks = '';
+            q.stimulus_gambar = null;
+            renderApp();
+          });
+        });
+
+        document.querySelectorAll('.stim-img-input').forEach(input => {
+          input.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const idx = parseInt(input.getAttribute('data-stim-img-idx'));
+            try {
+              const base64 = await compressImageToBase64(file, 500);
+              ex.questions[idx].stimulus_gambar = base64;
+              ex.questions[idx].has_stimulus = true;
+              showToast("Gambar pengantar berhasil disisipkan!");
+              renderApp();
+            } catch (err) {
+              showToast("Gagal memproses gambar pengantar.", "error");
+            }
+          });
+        });
+
+        document.querySelectorAll('[data-remove-stim-img]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.getAttribute('data-remove-stim-img'));
+            ex.questions[idx].stimulus_gambar = null;
             renderApp();
           });
         });
