@@ -2046,7 +2046,7 @@
                       <select data-q-field="opsi_layout" data-idx="${index}" class="q-input px-3.5 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border-0 focus:ring-2 focus:ring-emerald-600" title="Atur susunan pilihan jawaban saat dicetak">
                         <option value="auto" ${(q.opsi_layout || 'auto') === 'auto' ? 'selected' : ''}>Susunan Opsi: Otomatis</option>
                         <option value="vertical" ${q.opsi_layout === 'vertical' ? 'selected' : ''}>Menurun ke Bawah (1 Kolom)</option>
-                        <option value="grid2" ${q.opsi_layout === 'grid2' ? 'selected' : ''}>2 Kolom (A-C kiri, B-D kanan)</option>
+                        <option value="grid2" ${q.opsi_layout === 'grid2' ? 'selected' : ''}>2 Kolom (A-B kiri, C-D kanan)</option>
                         <option value="horizontal" ${q.opsi_layout === 'horizontal' ? 'selected' : ''}>Menyamping Sejajar (1 Baris)</option>
                       </select>
                     ` : ''}
@@ -2099,7 +2099,7 @@
 
                 <!-- Input Opsi & Kunci Jawaban Sesuai Jenis Soal -->
                 ${q.bagian === 'PG' ? `
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 ${(q.opsi_jumlah || 4) >= 3 ? 'sm:grid-flow-col sm:grid-rows-2' : ''} gap-3 mb-4">
                     ${['A', 'B', 'C', 'D'].slice(0, q.opsi_jumlah || 4).map(opt => `
                       <div class="flex items-center gap-2">
                         <span class="w-7 h-7 rounded-full ${q.kunci_jawaban === opt ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'} font-bold text-xs flex items-center justify-center shrink-0">
