@@ -4173,6 +4173,7 @@ KUNCI JAWABAN
       document.getElementById('nav-settings-toggle')?.addEventListener('click', () => {
         if (state.activeMenu !== 'settings') {
           state.activeMenu = 'settings';
+          state.settingsTab = 'kop';
           state.settingsMenuOpen = true;
         } else {
           state.settingsMenuOpen = !state.settingsMenuOpen;
