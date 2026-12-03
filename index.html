@@ -554,7 +554,8 @@
       showAnswerKey: false,
       filterKelas: 'ALL',
       loading: false,
-      firebaseSyncError: null
+      firebaseSyncError: null,
+      lastRestoreSummary: null
     };
 
     // ==========================================
@@ -3925,6 +3926,45 @@ KUNCI JAWABAN
                 <p class="text-xs text-slate-500 mt-1 leading-relaxed">
                   Pulihkan dan timpa langsung data naskah soal, akun guru, serta kop surat dengan isi file backup <strong>.json</strong> yang dipilih.
                 </p>
+                ${state.lastRestoreSummary ? `
+                  <div class="mt-4 p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+                    <div class="flex items-center justify-between gap-2 text-[11px]">
+                      <span class="font-bold text-emerald-700 flex items-center gap-1">
+                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Berhasil Di-restore
+                      </span>
+                      <span class="text-emerald-600 truncate max-w-[160px]" title="${escapeHtml(state.lastRestoreSummary.fileName)}">${escapeHtml(state.lastRestoreSummary.fileName)}</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center bg-white p-2.5 rounded-xl border border-emerald-100">
+                      <div>
+                        <div class="text-base font-extrabold text-slate-900">${state.lastRestoreSummary.examsCount}</div>
+                        <div class="text-[11px] text-slate-500">Naskah</div>
+                      </div>
+                      <div>
+                        <div class="text-base font-extrabold text-slate-900">${state.lastRestoreSummary.usersCount}</div>
+                        <div class="text-[11px] text-slate-500">Akun Guru</div>
+                      </div>
+                      <div>
+                        <div class="text-base font-extrabold text-slate-900">${state.lastRestoreSummary.hasKop ? 1 : 0}</div>
+                        <div class="text-[11px] text-slate-500">Kop Surat</div>
+                      </div>
+                    </div>
+                  </div>
+                ` : `
+                  <div class="mt-4 grid grid-cols-3 gap-2 text-center bg-slate-50 p-3 rounded-2xl border border-slate-200/60">
+                    <div>
+                      <div class="text-base font-extrabold text-slate-400">-</div>
+                      <div class="text-[11px] text-slate-400">Naskah</div>
+                    </div>
+                    <div>
+                      <div class="text-base font-extrabold text-slate-400">-</div>
+                      <div class="text-[11px] text-slate-400">Akun Guru</div>
+                    </div>
+                    <div>
+                      <div class="text-base font-extrabold text-slate-400">-</div>
+                      <div class="text-[11px] text-slate-400">Kop Surat</div>
+                    </div>
+                  </div>
+                `}
               </div>
               <label class="w-full py-3 px-5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-2 cursor-pointer transition">
                 <i data-lucide="folder-up" class="w-4 h-4"></i>
@@ -4715,6 +4755,13 @@ KUNCI JAWABAN
               setDoc(doc(db, 'settings', 'app_meta'), { seeded_users: true, seeded_exams: true }, { merge: true }).catch(() => {});
             }
 
+            state.lastRestoreSummary = {
+              fileName: file.name || 'backup.json',
+              examsCount: state.exams.length,
+              usersCount: state.users.length,
+              hasKop: Boolean(data.kop),
+              restoredAt: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+            };
             await hideActionOverlay();
             showToast(`Restore berhasil (${state.exams.length} naskah, ${state.users.length} guru)!`);
             renderApp();
