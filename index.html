@@ -275,7 +275,18 @@
     </div>
 
     <!-- Main Dynamic View -->
-    <div id="main-container" class="min-h-screen"></div>
+    <div id="main-container" class="min-h-screen">
+      <div class="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-6 text-center">
+        <div class="w-12 h-12 rounded-2xl hero-gradient text-white flex items-center justify-center shadow-lg mb-3 animate-pulse">
+          <svg class="w-6 h-6 animate-spin" viewBox="0 0 24 24" fill="none">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+            <path class="opacity-95" fill="currentColor" d="M4 12a8 8 0 018-8v3.2A4.8 4.8 0 007.2 12H4z"></path>
+          </svg>
+        </div>
+        <div class="text-sm font-bold text-slate-700">Memuat E-Naskah Madrasah...</div>
+        <div class="text-xs text-slate-400 mt-1">Menyiapkan data aplikasi</div>
+      </div>
+    </div>
   </div>
 
   <!-- Firebase Modular SDK & Application Logic -->
@@ -1259,8 +1270,51 @@
     }
 
     // ==========================================
-    // AUTHENTICATION HANDLERS (HYBRID LOGIN + ANIMASI & AUDIO)
+    // AUTHENTICATION HANDLERS (HYBRID LOGIN + ANIMASI & AUDIO + PERSISTENSI REFRESH)
     // ==========================================
+    function savePersistedSession(user) {
+      try {
+        const json = JSON.stringify(user);
+        localStorage.setItem('enaskah_session', json);
+        sessionStorage.setItem('enaskah_session', json);
+      } catch (e) {}
+    }
+
+    function loadPersistedSession() {
+      try {
+        const raw = localStorage.getItem('enaskah_session') || sessionStorage.getItem('enaskah_session');
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function savePersistedUIState() {
+      if (!state.currentUser) return;
+      try {
+        localStorage.setItem('enaskah_ui_state', JSON.stringify({
+          activeMenu: state.activeMenu,
+          currentExamId: state.currentExam?.id || null,
+          filterKelas: state.filterKelas,
+          showAnswerKey: state.showAnswerKey
+        }));
+        if (state.currentExam) {
+          localStorage.setItem('enaskah_current_exam', JSON.stringify(state.currentExam));
+        } else {
+          localStorage.removeItem('enaskah_current_exam');
+        }
+      } catch (e) {}
+    }
+
+    function clearPersistedSession() {
+      try {
+        localStorage.removeItem('enaskah_session');
+        localStorage.removeItem('enaskah_ui_state');
+        localStorage.removeItem('enaskah_current_exam');
+        sessionStorage.removeItem('enaskah_session');
+      } catch (e) {}
+    }
+
     async function handleLoginGuru(username, password, submitBtn = null) {
       ensureAudioContext();
       setButtonLoading(submitBtn, true, 'Memverifikasi...');
@@ -1281,7 +1335,7 @@
           mapel: found.mapel_ampu,
           role: 'guru'
         };
-        sessionStorage.setItem('enaskah_session', JSON.stringify(state.currentUser));
+        savePersistedSession(state.currentUser);
         playLoginSound();
         showActionOverlay({
           stateType: 'success',
@@ -1318,7 +1372,7 @@
             username: email,
             role: 'admin'
           };
-          sessionStorage.setItem('enaskah_session', JSON.stringify(state.currentUser));
+          savePersistedSession(state.currentUser);
           playLoginSound();
           showActionOverlay({
             stateType: 'success',
@@ -1349,7 +1403,7 @@
           username: cred.user.email,
           role: 'admin'
         };
-        sessionStorage.setItem('enaskah_session', JSON.stringify(state.currentUser));
+        savePersistedSession(state.currentUser);
         playLoginSound();
         showActionOverlay({
           stateType: 'success',
@@ -1390,7 +1444,8 @@
       await sleep(620);
 
       state.currentUser = null;
-      sessionStorage.removeItem('enaskah_session');
+      state.currentExam = null;
+      clearPersistedSession();
       state.activeMenu = 'dashboard';
       await hideActionOverlay();
       showToast("Anda telah keluar dari sistem.", "info");
@@ -1520,7 +1575,10 @@
                     <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Password</label>
                     <div class="relative">
                       <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-4 top-3.5"></i>
-                      <input type="password" id="guru-password" value="123" required placeholder="••••••••" class="w-full pl-11 pr-4 py-3 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10" />
+                      <input type="password" id="guru-password" value="123" required placeholder="••••••••" class="w-full pl-11 pr-12 py-3 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10" />
+                      <button type="button" data-toggle-pw="guru-password" aria-label="Tampilkan password" title="Tampilkan / Sembunyikan Password" class="toggle-pw-btn absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                      </button>
                     </div>
                   </div>
                   <button type="submit" class="w-full py-3.5 px-6 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 transition">
@@ -1544,7 +1602,10 @@
                     <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Password Admin</label>
                     <div class="relative">
                       <i data-lucide="shield-check" class="w-4 h-4 text-slate-400 absolute left-4 top-3.5"></i>
-                      <input type="password" id="admin-password" value="${IS_PREVIEW ? 'admin123' : ''}" required placeholder="••••••••" class="w-full pl-11 pr-4 py-3 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10" />
+                      <input type="password" id="admin-password" value="${IS_PREVIEW ? 'admin123' : ''}" required placeholder="••••••••" class="w-full pl-11 pr-12 py-3 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10" />
+                      <button type="button" data-toggle-pw="admin-password" aria-label="Tampilkan password" title="Tampilkan / Sembunyikan Password" class="toggle-pw-btn absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                      </button>
                     </div>
                   </div>
                   <button type="submit" class="w-full py-3.5 px-6 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-md flex items-center justify-center gap-2 transition">
@@ -2565,6 +2626,7 @@
       else if (state.activeMenu === 'bank') innerView = renderBankView();
       else if (state.activeMenu === 'settings') innerView = renderSettingsView();
 
+      savePersistedUIState();
       container.innerHTML = renderShell(innerView);
       bindAppEvents();
       lucide.createIcons();
@@ -2646,6 +2708,19 @@
       document.getElementById('tab-admin')?.addEventListener('click', () => {
         state.loginTab = 'admin';
         renderApp();
+      });
+
+      document.querySelectorAll('.toggle-pw-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-toggle-pw');
+          const input = document.getElementById(targetId);
+          if (!input) return;
+          const willShow = input.type === 'password';
+          input.type = willShow ? 'text' : 'password';
+          btn.setAttribute('aria-label', willShow ? 'Sembunyikan password' : 'Tampilkan password');
+          btn.innerHTML = `<i data-lucide="${willShow ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+          lucide.createIcons({ nodes: [btn] });
+        });
       });
 
       document.getElementById('form-login-guru')?.addEventListener('submit', (e) => {
@@ -2750,8 +2825,8 @@
       if (state.activeMenu === 'editor' && state.currentExam) {
         const ex = state.currentExam;
 
-        document.getElementById('meta-judul')?.addEventListener('change', e => ex.judul_ujian = e.target.value);
-        document.getElementById('meta-mapel')?.addEventListener('change', e => ex.mapel = e.target.value);
+        document.getElementById('meta-judul')?.addEventListener('change', e => { ex.judul_ujian = e.target.value; savePersistedUIState(); });
+        document.getElementById('meta-mapel')?.addEventListener('change', e => { ex.mapel = e.target.value; savePersistedUIState(); });
         document.getElementById('meta-kelas')?.addEventListener('change', e => {
           ex.kelas = e.target.value;
           // Otomatis sesuaikan jumlah opsi standar kelas jika user mengubah kelas
@@ -2759,8 +2834,8 @@
           ex.questions.forEach(q => { if (q.bagian === 'PG') q.opsi_jumlah = defaultOpsi; });
           renderApp();
         });
-        document.getElementById('meta-semester')?.addEventListener('change', e => ex.semester = e.target.value);
-        document.getElementById('meta-tp')?.addEventListener('input', e => ex.tahun_pelajaran = e.target.value);
+        document.getElementById('meta-semester')?.addEventListener('change', e => { ex.semester = e.target.value; savePersistedUIState(); });
+        document.getElementById('meta-tp')?.addEventListener('input', e => { ex.tahun_pelajaran = e.target.value; savePersistedUIState(); });
 
         document.querySelectorAll('.col-toggle-btn').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -2776,6 +2851,7 @@
             const idx = parseInt(el.getAttribute('data-idx'));
             const field = el.getAttribute('data-q-field');
             ex.questions[idx][field] = field === 'opsi_jumlah' ? parseInt(e.target.value) : e.target.value;
+            savePersistedUIState();
             if (el.tagName === 'SELECT') renderApp();
           });
         });
@@ -2787,6 +2863,7 @@
             const opt = el.getAttribute('data-q-opt');
             if (!ex.questions[idx].opsi) ex.questions[idx].opsi = {};
             ex.questions[idx].opsi[opt] = e.target.value;
+            savePersistedUIState();
           });
         });
 
@@ -3009,11 +3086,56 @@
     // INITIALIZE APPLICATION BOOTSTRAP
     // ==========================================
     (async function init() {
-      await autoSetupDatabase();
-      const savedSession = sessionStorage.getItem('enaskah_session');
+      const savedSession = loadPersistedSession();
       if (savedSession) {
-        state.currentUser = JSON.parse(savedSession);
+        state.currentUser = savedSession;
+        try {
+          const uiRaw = localStorage.getItem('enaskah_ui_state');
+          if (uiRaw) {
+            const ui = JSON.parse(uiRaw);
+            if (ui.activeMenu) {
+              state.activeMenu = (ui.activeMenu === 'settings' && state.currentUser.role !== 'admin')
+                ? 'dashboard'
+                : ui.activeMenu;
+            }
+            if (ui.filterKelas) state.filterKelas = ui.filterKelas;
+            if (typeof ui.showAnswerKey === 'boolean') state.showAnswerKey = ui.showAnswerKey;
+          }
+        } catch (e) {}
       }
+
+      await autoSetupDatabase();
+
+      if (state.currentUser) {
+        if (state.currentUser.role === 'guru') {
+          const freshUser = state.users.find(u => u.id === state.currentUser.id);
+          if (freshUser) {
+            state.currentUser = {
+              id: freshUser.id,
+              name: freshUser.nama_guru,
+              username: freshUser.username,
+              mapel: freshUser.mapel_ampu,
+              role: 'guru'
+            };
+            savePersistedSession(state.currentUser);
+          }
+        }
+
+        try {
+          const savedExamRaw = localStorage.getItem('enaskah_current_exam');
+          if (savedExamRaw) {
+            state.currentExam = JSON.parse(savedExamRaw);
+          } else {
+            const uiRaw = localStorage.getItem('enaskah_ui_state');
+            const ui = uiRaw ? JSON.parse(uiRaw) : null;
+            if (ui?.currentExamId) {
+              const foundExam = state.exams.find(e => e.id === ui.currentExamId);
+              if (foundExam) state.currentExam = JSON.parse(JSON.stringify(foundExam));
+            }
+          }
+        } catch (e) {}
+      }
+
       renderApp();
     })();
   </script>
