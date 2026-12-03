@@ -722,8 +722,12 @@
       const doc = new DOMParser().parseFromString(result.value || '', 'text/html');
       const lines = [];
 
-      function walkList(listEl, isOrdered) {
+      function walkList(listEl, isOrdered, depth = 0, asOptions = false) {
         let idx = 1;
+        const typeAttr = (listEl.getAttribute('type') || '').toLowerCase();
+        const liCount = Array.from(listEl.children).filter(c => c.tagName === 'LI').length;
+        const useLetters = isOrdered && (typeAttr === 'a' || depth > 0 || (asOptions && liCount >= 2 && liCount <= 4));
+
         Array.from(listEl.children).forEach(li => {
           if (li.tagName !== 'LI') return;
           const nestedLists = Array.from(li.querySelectorAll(':scope > ol, :scope > ul'));
@@ -732,31 +736,32 @@
           const text = (clone.textContent || '').replace(/\s+/g, ' ').trim();
           if (text) {
             let prefix = '';
-            if (isOrdered) {
-              const typeAttr = (listEl.getAttribute('type') || '').toLowerCase();
-              if (typeAttr === 'a') {
-                prefix = String.fromCharCode(64 + idx) + '. ';
-              } else {
-                prefix = idx + '. ';
-              }
+            const alreadyNumbered = /^(?:\d{1,3}|[A-Da-d])[\.\)]\s+/.test(text);
+            if (isOrdered && !alreadyNumbered) {
+              prefix = useLetters ? (String.fromCharCode(64 + idx) + '. ') : (idx + '. ');
             }
             lines.push(prefix + text);
           }
           idx++;
-          nestedLists.forEach(nl => walkList(nl, nl.tagName === 'OL'));
+          nestedLists.forEach(nl => walkList(nl, nl.tagName === 'OL', depth + 1, true));
         });
       }
 
       Array.from(doc.body.children).forEach(el => {
         const tag = el.tagName;
         if (tag === 'OL' || tag === 'UL') {
-          walkList(el, tag === 'OL');
+          const prevLine = lines.length ? lines[lines.length - 1] : '';
+          const prevIsQuestion = /^(?:No\.?\s*)?\d{1,3}[\.\)]\s+/.test(prevLine);
+          walkList(el, tag === 'OL', 0, prevIsQuestion);
         } else if (tag === 'TABLE') {
           el.querySelectorAll('tr').forEach(tr => {
             const cells = Array.from(tr.querySelectorAll('th, td'))
               .map(c => (c.textContent || '').replace(/\s+/g, ' ').trim())
               .filter(Boolean);
-            if (cells.length) lines.push(cells.join(' | '));
+            if (cells.length) {
+              const hasOptCells = cells.some(c => /^[A-Da-d][\.\)]\s+/.test(c));
+              lines.push(cells.join(hasOptCells ? '   ' : ' | '));
+            }
           });
         } else {
           const text = (el.textContent || '').replace(/\u00a0/g, ' ').trim();
@@ -1598,8 +1603,8 @@ KUNCI JAWABAN
           state.kop.banner_url = DEFAULT_KOP_BANNER_URL;
           state.kop.mode = "image";
         }
-        state.users = savedUsers ? JSON.parse(savedUsers) : [...INITIAL_USERS];
-        state.exams = savedExams ? JSON.parse(savedExams) : [...INITIAL_EXAMS];
+        state.users = savedUsers ? JSON.parse(savedUsers) : [];
+        state.exams = savedExams ? JSON.parse(savedExams) : [];
 
         localStorage.setItem('enaskah_kop', JSON.stringify(state.kop));
         if (!savedUsers) localStorage.setItem('enaskah_users', JSON.stringify(state.users));
@@ -1619,69 +1624,13 @@ KUNCI JAWABAN
           state.kop = { ...DEFAULT_KOP, ...kopSnap.data() };
         }
 
-        // Cek metadata seed secara aman (tidak memblokir jika rules Firestore membatasi app_meta)
-        const metaRef = doc(db, 'settings', 'app_meta');
-        let metaData = {};
-        try {
-          const metaSnap = await getDoc(metaRef);
-          if (metaSnap.exists()) metaData = metaSnap.data() || {};
-        } catch (metaErr) {
-          console.warn('app_meta read skipped:', metaErr?.code || metaErr?.message);
-        }
-        let metaChanged = false;
-        const nextMeta = { ...metaData };
+        // 2. Muat Akun Guru dari Firestore (tanpa auto-seed akun dummy)
+        const usersSnap = await getDocs(collection(db, 'users'));
+        state.users = usersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 
-        // 2. Cek & Seed Akun Guru Awal (Hanya sekali seumur hidup database)
-        const usersCol = collection(db, 'users');
-        const usersSnap = await getDocs(usersCol);
-        let localSeededUsers = false;
-        try { localSeededUsers = localStorage.getItem('enaskah_seeded_users') === 'true'; } catch (e) {}
-
-        if (usersSnap.empty && !metaData.seeded_users && !localSeededUsers) {
-          for (const u of INITIAL_USERS) {
-            await setDoc(doc(db, 'users', u.id), u);
-          }
-          state.users = [...INITIAL_USERS];
-          nextMeta.seeded_users = true;
-          metaChanged = true;
-        } else {
-          state.users = usersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-          if (!metaData.seeded_users && !usersSnap.empty) {
-            nextMeta.seeded_users = true;
-            metaChanged = true;
-          }
-        }
-        try { localStorage.setItem('enaskah_seeded_users', 'true'); } catch (e) {}
-
-        // 3. Cek & Seed Contoh Naskah Ujian (Hanya sekali seumur hidup database)
-        const examsCol = collection(db, 'exams');
-        const examsSnap = await getDocs(examsCol);
-        let localSeededExams = false;
-        try { localSeededExams = localStorage.getItem('enaskah_seeded_exams') === 'true'; } catch (e) {}
-
-        if (examsSnap.empty && !metaData.seeded_exams && !localSeededExams) {
-          for (const ex of INITIAL_EXAMS) {
-            await setDoc(doc(db, 'exams', ex.id), ex);
-          }
-          state.exams = [...INITIAL_EXAMS];
-          nextMeta.seeded_exams = true;
-          metaChanged = true;
-        } else {
-          state.exams = examsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-          if (!metaData.seeded_exams && !examsSnap.empty) {
-            nextMeta.seeded_exams = true;
-            metaChanged = true;
-          }
-        }
-        try { localStorage.setItem('enaskah_seeded_exams', 'true'); } catch (e) {}
-
-        if (metaChanged) {
-          try {
-            await setDoc(metaRef, nextMeta, { merge: true });
-          } catch (metaWriteErr) {
-            console.warn('app_meta write skipped:', metaWriteErr?.code || metaWriteErr?.message);
-          }
-        }
+        // 3. Muat Naskah Ujian dari Firestore (tanpa auto-seed soal dummy)
+        const examsSnap = await getDocs(collection(db, 'exams'));
+        state.exams = examsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
       } catch (err) {
         console.error("AutoSetup Error:", err);
         state.firebaseSyncError = err?.message || err?.code || 'Koneksi / Izin Firestore ditolak';
@@ -2929,6 +2878,24 @@ KUNCI JAWABAN
                     <i data-lucide="columns" class="w-4 h-4"></i>
                     <span>2 Kolom Koran (Cocok Kelas IV–VI)</span>
                   </button>
+                </div>
+              </div>
+              <div class="md:col-span-3 pt-2 border-t border-slate-100">
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Susunan Opsi Semua Soal Pilihan Ganda (1 Klik Ubah Semua)</label>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  ${[
+                    { id: 'auto', label: 'Otomatis' },
+                    { id: 'vertical', label: 'Menurun ke Bawah (1 Kolom)' },
+                    { id: 'grid2', label: '2 Kolom (A-B / C-D)' },
+                    { id: 'horizontal', label: 'Menyamping Sejajar (1 Baris)' }
+                  ].map(opt => {
+                    const activeLayout = (ex.default_opsi_layout || 'auto') === opt.id;
+                    return `
+                      <button type="button" data-all-opsi-layout="${opt.id}" class="all-opsi-layout-btn py-2 px-3 rounded-2xl border text-xs font-bold flex items-center justify-center gap-1.5 transition ${activeLayout ? 'bg-emerald-50 border-emerald-600 text-emerald-700 shadow-sm' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                        <span>${opt.label}</span>
+                      </button>
+                    `;
+                  }).join('')}
                 </div>
               </div>
             </div>
@@ -4294,6 +4261,29 @@ KUNCI JAWABAN
           });
         });
 
+        document.querySelectorAll('.all-opsi-layout-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const mode = btn.getAttribute('data-all-opsi-layout') || 'auto';
+            ex.default_opsi_layout = mode;
+            let changedCount = 0;
+            ex.questions.forEach(q => {
+              if (q.bagian === 'PG') {
+                q.opsi_layout = mode;
+                changedCount++;
+              }
+            });
+            savePersistedUIState();
+            renderApp();
+            const labelMap = {
+              auto: 'Otomatis',
+              vertical: 'Menurun ke Bawah (1 Kolom)',
+              grid2: '2 Kolom (A-B / C-D)',
+              horizontal: 'Menyamping Sejajar (1 Baris)'
+            };
+            showToast(`Susunan opsi ${changedCount} soal PG diubah ke: ${labelMap[mode] || mode}`);
+          });
+        });
+
         // Question Field Updates
         document.querySelectorAll('.q-input').forEach(el => {
           const eventName = el.tagName === 'SELECT' ? 'change' : 'input';
@@ -4468,7 +4458,7 @@ KUNCI JAWABAN
               pertanyaan: "",
               gambar_base64: null,
               opsi_jumlah: type === 'PG' ? opsiDefault : 0,
-              opsi_layout: 'auto',
+              opsi_layout: ex.default_opsi_layout || 'auto',
               opsi: { A: "", B: "", C: "", D: "" },
               pasangan: "",
               kunci_jawaban: type === 'PG' ? "A" : type === 'BS' ? "Benar" : ""
