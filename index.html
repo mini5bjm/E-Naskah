@@ -892,21 +892,60 @@
           row.items.push({ x, w, str });
         });
 
+        const isArabicItem = (s) => /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(s);
+
         rows.sort((a, b) => b.y - a.y);
         rows.forEach(row => {
           row.items.sort((a, b) => a.x - b.x);
-          let lineText = '';
-          let prevEnd = null;
+
+          // Kelompokkan segmen LTR vs RTL agar urutan kata Arab tidak terbalik
+          const segments = [];
           row.items.forEach(it => {
-            if (prevEnd !== null) {
-              const gap = it.x - prevEnd;
-              if (gap > 14) lineText += '   ';
-              else if (gap > 1.5 && !lineText.endsWith(' ') && !it.str.startsWith(' ')) lineText += ' ';
+            const rtl = isArabicItem(it.str);
+            const lastSeg = segments[segments.length - 1];
+            if (lastSeg && lastSeg.rtl === rtl) {
+              lastSeg.items.push(it);
+            } else {
+              segments.push({ rtl, items: [it] });
             }
-            lineText += it.str;
-            prevEnd = it.x + it.w;
           });
-          const cleaned = lineText.trim();
+
+          // Jika seluruh baris dominan Arab, susun segmen RTL dari kanan ke kiri
+          const parts = segments.map(seg => {
+            if (seg.rtl) {
+              // Urutkan item Arab dari kanan ke kiri (x terbesar ke terkecil)
+              const rtlItems = [...seg.items].sort((a, b) => (b.x + b.w) - (a.x + a.w));
+              let arabStr = '';
+              let prevLeft = null;
+              rtlItems.forEach(it => {
+                const s = (it.str || '').normalize('NFKC');
+                if (prevLeft !== null) {
+                  const gap = prevLeft - (it.x + it.w);
+                  if (gap > 2.2 && !arabStr.endsWith(' ') && !s.startsWith(' ')) {
+                    arabStr += ' ';
+                  }
+                }
+                arabStr += s;
+                prevLeft = it.x;
+              });
+              return arabStr.trim();
+            } else {
+              let ltrStr = '';
+              let prevEnd = null;
+              seg.items.forEach(it => {
+                if (prevEnd !== null) {
+                  const gap = it.x - prevEnd;
+                  if (gap > 14) ltrStr += '   ';
+                  else if (gap > 1.5 && !ltrStr.endsWith(' ') && !it.str.startsWith(' ')) ltrStr += ' ';
+                }
+                ltrStr += it.str;
+                prevEnd = it.x + it.w;
+              });
+              return ltrStr.trim();
+            }
+          }).filter(Boolean);
+
+          const cleaned = parts.join(' ').trim();
           if (cleaned) allLines.push(cleaned);
         });
       }
@@ -1267,6 +1306,7 @@
               </div>
               <div class="text-sm font-bold text-slate-800" id="upload-dropzone-title">Klik untuk pilih file PDF atau Word (.docx)</div>
               <div class="text-xs text-slate-500 mt-1">Atau seret &amp; lepas file ke sini • Mendukung PG, Benar-Salah, Menjodohkan, Isian &amp; Uraian</div>
+              <div class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200/70 rounded-xl px-3 py-1.5 mt-2 inline-block">Untuk soal dengan ayat Al-Qur'an / tulisan Arab, disarankan memakai file <strong>Word (.docx)</strong> agar harakat &amp; huruf sambungnya utuh 100%.</div>
             </label>
 
             <!-- Tips Format -->
