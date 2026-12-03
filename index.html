@@ -1615,28 +1615,59 @@ KUNCI JAWABAN
           state.kop = { ...DEFAULT_KOP, ...kopSnap.data() };
         }
 
-        // 2. Cek & Seed Akun Guru Awal
+        // Cek metadata seed agar data dummy yang sudah dihapus tidak muncul kembali saat refresh
+        const metaRef = doc(db, 'settings', 'app_meta');
+        const metaSnap = await getDoc(metaRef);
+        const metaData = metaSnap.exists() ? metaSnap.data() : {};
+        let metaChanged = false;
+        const nextMeta = { ...metaData };
+
+        // 2. Cek & Seed Akun Guru Awal (Hanya sekali seumur hidup database)
         const usersCol = collection(db, 'users');
         const usersSnap = await getDocs(usersCol);
-        if (usersSnap.empty) {
+        let localSeededUsers = false;
+        try { localSeededUsers = localStorage.getItem('enaskah_seeded_users') === 'true'; } catch (e) {}
+
+        if (usersSnap.empty && !metaData.seeded_users && !localSeededUsers) {
           for (const u of INITIAL_USERS) {
             await setDoc(doc(db, 'users', u.id), u);
           }
           state.users = [...INITIAL_USERS];
+          nextMeta.seeded_users = true;
+          metaChanged = true;
         } else {
           state.users = usersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+          if (!metaData.seeded_users && !usersSnap.empty) {
+            nextMeta.seeded_users = true;
+            metaChanged = true;
+          }
         }
+        try { localStorage.setItem('enaskah_seeded_users', 'true'); } catch (e) {}
 
-        // 3. Cek & Seed Contoh Naskah Ujian
+        // 3. Cek & Seed Contoh Naskah Ujian (Hanya sekali seumur hidup database)
         const examsCol = collection(db, 'exams');
         const examsSnap = await getDocs(examsCol);
-        if (examsSnap.empty) {
+        let localSeededExams = false;
+        try { localSeededExams = localStorage.getItem('enaskah_seeded_exams') === 'true'; } catch (e) {}
+
+        if (examsSnap.empty && !metaData.seeded_exams && !localSeededExams) {
           for (const ex of INITIAL_EXAMS) {
             await setDoc(doc(db, 'exams', ex.id), ex);
           }
           state.exams = [...INITIAL_EXAMS];
+          nextMeta.seeded_exams = true;
+          metaChanged = true;
         } else {
           state.exams = examsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+          if (!metaData.seeded_exams && !examsSnap.empty) {
+            nextMeta.seeded_exams = true;
+            metaChanged = true;
+          }
+        }
+        try { localStorage.setItem('enaskah_seeded_exams', 'true'); } catch (e) {}
+
+        if (metaChanged) {
+          await setDoc(metaRef, nextMeta, { merge: true });
         }
       } catch (err) {
         console.error("AutoSetup Error:", err);
@@ -1719,11 +1750,15 @@ KUNCI JAWABAN
         subtitle: 'Memperbarui daftar bank soal'
       });
       try {
+        try { localStorage.setItem('enaskah_seeded_exams', 'true'); } catch (e) {}
         if (IS_PREVIEW) {
           state.exams = state.exams.filter(e => e.id !== examId);
           localStorage.setItem('enaskah_exams', JSON.stringify(state.exams));
         } else {
-          await deleteDoc(doc(db, 'exams', examId));
+          await Promise.all([
+            deleteDoc(doc(db, 'exams', examId)),
+            setDoc(doc(db, 'settings', 'app_meta'), { seeded_exams: true }, { merge: true })
+          ]);
           state.exams = state.exams.filter(e => e.id !== examId);
         }
         if (state.currentExam?.id === examId) state.currentExam = null;
@@ -1927,11 +1962,15 @@ KUNCI JAWABAN
         subtitle: 'Memperbarui daftar akun guru'
       });
       try {
+        try { localStorage.setItem('enaskah_seeded_users', 'true'); } catch (e) {}
         if (IS_PREVIEW) {
           state.users = state.users.filter(u => u.id !== guruId);
           localStorage.setItem('enaskah_users', JSON.stringify(state.users));
         } else {
-          await deleteDoc(doc(db, 'users', guruId));
+          await Promise.all([
+            deleteDoc(doc(db, 'users', guruId)),
+            setDoc(doc(db, 'settings', 'app_meta'), { seeded_users: true }, { merge: true })
+          ]);
           state.users = state.users.filter(u => u.id !== guruId);
         }
         await hideActionOverlay();
@@ -4619,7 +4658,7 @@ KUNCI JAWABAN
             } catch (err) {}
 
             if (!IS_PREVIEW && db) {
-              const ops = [setDoc(doc(db, 'settings', 'kop'), state.kop)];
+              const ops = [setDoc(doc(db, 'settings', 'kop_madrasah'), state.kop), setDoc(doc(db, 'settings', 'app_meta'), { seeded_users: true, seeded_exams: true }, { merge: true })];
               state.users.forEach(u => ops.push(setDoc(doc(db, 'users', u.id), u)));
               state.exams.forEach(ex => ops.push(setDoc(doc(db, 'exams', ex.id), ex)));
               await Promise.all(ops);
