@@ -887,11 +887,13 @@
         updated_at: new Date().toISOString().split('T')[0]
       };
 
-      // Urutkan soal & beri nomor otomatis berkesinambungan (PG -> ISIAN -> URAIAN)
+      // Urutkan soal & beri nomor otomatis berkesinambungan (PG -> BS -> MENJODOHKAN -> ISIAN -> URAIAN)
       const pgList = payload.questions.filter(q => q.bagian === 'PG');
+      const bsList = payload.questions.filter(q => q.bagian === 'BS');
+      const matchList = payload.questions.filter(q => q.bagian === 'MENJODOHKAN');
       const isianList = payload.questions.filter(q => q.bagian === 'ISIAN');
       const uraianList = payload.questions.filter(q => q.bagian === 'URAIAN');
-      const ordered = [...pgList, ...isianList, ...uraianList].map((q, idx) => ({
+      const ordered = [...pgList, ...bsList, ...matchList, ...isianList, ...uraianList].map((q, idx) => ({
         ...q,
         nomor: idx + 1
       }));
@@ -2027,9 +2029,11 @@
                       ${index + 1}
                     </span>
                     <select data-q-field="bagian" data-idx="${index}" class="q-input px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-800 text-xs font-bold border-0 focus:ring-2 focus:ring-blue-600">
-                      <option value="PG" ${q.bagian === 'PG' ? 'selected' : ''}>Bagian A: Pilihan Ganda</option>
-                      <option value="ISIAN" ${q.bagian === 'ISIAN' ? 'selected' : ''}>Bagian B: Isian Singkat</option>
-                      <option value="URAIAN" ${q.bagian === 'URAIAN' ? 'selected' : ''}>Bagian C: Uraian / Esai</option>
+                      <option value="PG" ${q.bagian === 'PG' ? 'selected' : ''}>Pilihan Ganda</option>
+                      <option value="BS" ${q.bagian === 'BS' ? 'selected' : ''}>Benar - Salah</option>
+                      <option value="MENJODOHKAN" ${q.bagian === 'MENJODOHKAN' ? 'selected' : ''}>Menjodohkan</option>
+                      <option value="ISIAN" ${q.bagian === 'ISIAN' ? 'selected' : ''}>Isian Singkat</option>
+                      <option value="URAIAN" ${q.bagian === 'URAIAN' ? 'selected' : ''}>Uraian / Esai</option>
                     </select>
 
                     ${q.bagian === 'PG' ? `
@@ -2071,10 +2075,16 @@
                 <!-- Input Pertanyaan (Mendukung Campuran Arab & Latin) -->
                 <div class="mb-4">
                   <div class="flex items-center justify-between mb-1">
-                    <label class="text-xs font-semibold text-slate-600">Teks Pertanyaan (Ketik/Paste Arab & Latin langsung, otomatis rapi)</label>
+                    <label class="text-xs font-semibold text-slate-600">
+                      ${q.bagian === 'BS'
+                        ? 'Teks Pernyataan Benar/Salah (Arab & Latin otomatis rapi)'
+                        : q.bagian === 'MENJODOHKAN'
+                          ? 'Pernyataan / Soal Kolom Kiri (Arab & Latin otomatis rapi)'
+                          : 'Teks Pertanyaan (Ketik/Paste Arab & Latin langsung, otomatis rapi)'}
+                    </label>
                     <span class="text-[11px] text-emerald-600 font-semibold">Auto-RTL Arab Aktif</span>
                   </div>
-                  <textarea rows="2" data-q-field="pertanyaan" data-idx="${index}" placeholder="Contoh: Kata كُفُوًا أَحَدٌ dibaca ...." class="q-input w-full px-4 py-3 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600 leading-relaxed">${q.pertanyaan}</textarea>
+                  <textarea rows="2" data-q-field="pertanyaan" data-idx="${index}" placeholder="${q.bagian === 'BS' ? 'Contoh: Surah al-Ikhlas terdiri atas 4 ayat.' : q.bagian === 'MENJODOHKAN' ? 'Contoh: Malaikat yang bertugas menyampaikan wahyu' : 'Contoh: Kata كُفُوًا أَحَدٌ dibaca ....'}" class="q-input w-full px-4 py-3 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600 leading-relaxed">${q.pertanyaan}</textarea>
                 </div>
 
                 <!-- Preview Gambar Soal Jika Ada -->
@@ -2087,7 +2097,7 @@
                   </div>
                 ` : ''}
 
-                <!-- Input Opsi Jawaban (Untuk PG) -->
+                <!-- Input Opsi & Kunci Jawaban Sesuai Jenis Soal -->
                 ${q.bagian === 'PG' ? `
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
                     ${['A', 'B', 'C', 'D'].slice(0, q.opsi_jumlah || 4).map(opt => `
@@ -2095,7 +2105,7 @@
                         <span class="w-7 h-7 rounded-full ${q.kunci_jawaban === opt ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'} font-bold text-xs flex items-center justify-center shrink-0">
                           ${opt}
                         </span>
-                        <input type="text" data-q-opt="${opt}" data-idx="${index}" value="${q.opsi?.[opt] || ''}" placeholder="Jawaban opsi ${opt} (bisa Arab/Latin)" class="q-opt-input w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600" />
+                        <input type="text" data-q-opt="${opt}" data-idx="${index}" value="${escapeHtml(q.opsi?.[opt] || '')}" placeholder="Jawaban opsi ${opt} (bisa Arab/Latin)" class="q-opt-input w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600" />
                       </div>
                     `).join('')}
                   </div>
@@ -2109,10 +2119,26 @@
                       `).join('')}
                     </div>
                   </div>
+                ` : q.bagian === 'BS' ? `
+                  <div class="flex flex-wrap items-center gap-3 pt-1">
+                    <span class="text-xs font-bold text-slate-600">Kunci Jawaban Pernyataan:</span>
+                    <div class="flex items-center gap-2">
+                      ${['Benar', 'Salah'].map(val => `
+                        <button type="button" data-set-key="${val}" data-idx="${index}" class="set-key-btn px-4 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 ${q.kunci_jawaban === val ? (val === 'Benar' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-rose-600 text-white shadow-sm') : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                          <span>${val === 'Benar' ? 'B — Benar' : 'S — Salah'}</span>
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : q.bagian === 'MENJODOHKAN' ? `
+                  <div class="space-y-2">
+                    <label class="block text-xs font-semibold text-slate-600">Pasangan Jawaban Benar (Kolom Kanan — akan diacak otomatis huruf A, B, C... saat cetak)</label>
+                    <input type="text" data-q-field="pasangan" data-idx="${index}" value="${escapeHtml(q.pasangan || q.kunci_jawaban || '')}" placeholder="Contoh: Jibril a.s. (bisa Arab/Latin)" class="q-input w-full px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50/40 text-sm focus:outline-none focus:border-amber-500" />
+                  </div>
                 ` : `
                   <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Kunci Jawaban / Pedoman Penskoran</label>
-                    <input type="text" data-q-field="kunci_jawaban" data-idx="${index}" value="${q.kunci_jawaban || ''}" placeholder="Tuliskan kunci jawaban singkat..." class="q-input w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600" />
+                    <input type="text" data-q-field="kunci_jawaban" data-idx="${index}" value="${escapeHtml(q.kunci_jawaban || '')}" placeholder="Tuliskan kunci jawaban singkat..." class="q-input w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600" />
                   </div>
                 `}
               </div>
@@ -2120,18 +2146,26 @@
           </div>
 
           <!-- Tombol Tambah Butir Soal Cepat -->
-          <div class="bg-white rounded-3xl p-5 border-2 border-dashed border-blue-200 flex flex-wrap items-center justify-center gap-3">
-            <button type="button" data-add-type="PG" class="add-q-btn px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 transition">
+          <div class="bg-white rounded-3xl p-5 border-2 border-dashed border-blue-200 flex flex-wrap items-center justify-center gap-2.5">
+            <button type="button" data-add-type="PG" class="add-q-btn px-4 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
               <i data-lucide="plus-circle" class="w-4 h-4"></i>
-              <span>+ Tambah Pilihan Ganda</span>
+              <span>+ Pilihan Ganda</span>
             </button>
-            <button type="button" data-add-type="ISIAN" class="add-q-btn px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 transition">
+            <button type="button" data-add-type="BS" class="add-q-btn px-4 py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
               <i data-lucide="plus-circle" class="w-4 h-4"></i>
-              <span>+ Tambah Isian Singkat (Bag. B)</span>
+              <span>+ Benar / Salah</span>
             </button>
-            <button type="button" data-add-type="URAIAN" class="add-q-btn px-5 py-2.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 transition">
+            <button type="button" data-add-type="MENJODOHKAN" class="add-q-btn px-4 py-2.5 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
               <i data-lucide="plus-circle" class="w-4 h-4"></i>
-              <span>+ Tambah Uraian (Bag. C)</span>
+              <span>+ Menjodohkan</span>
+            </button>
+            <button type="button" data-add-type="ISIAN" class="add-q-btn px-4 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>+ Isian Singkat</span>
+            </button>
+            <button type="button" data-add-type="URAIAN" class="add-q-btn px-4 py-2.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>+ Uraian / Esai</span>
             </button>
           </div>
         </div>
@@ -2152,18 +2186,63 @@
         `;
       }
 
-      // Kelompokkan soal berdasarkan bagian PG, ISIAN, URAIAN dengan nomor berurut otomatis
+      // Kelompokkan soal berdasarkan bagian PG, BS, MENJODOHKAN, ISIAN, URAIAN dengan nomor berurut otomatis
       const pgQuestions = ex.questions.filter(q => q.bagian === 'PG');
+      const bsQuestions = ex.questions.filter(q => q.bagian === 'BS');
+      const matchQuestions = ex.questions.filter(q => q.bagian === 'MENJODOHKAN');
       const isianQuestions = ex.questions.filter(q => q.bagian === 'ISIAN');
       const uraianQuestions = ex.questions.filter(q => q.bagian === 'URAIAN');
 
       let runningNumber = 1;
       const numberedPG = pgQuestions.map(q => ({ ...q, displayNo: runningNumber++ }));
+      const numberedBS = bsQuestions.map(q => ({ ...q, displayNo: runningNumber++ }));
+      const numberedMatch = matchQuestions.map(q => ({ ...q, displayNo: runningNumber++ }));
       const numberedIsian = isianQuestions.map(q => ({ ...q, displayNo: runningNumber++ }));
       const numberedUraian = uraianQuestions.map(q => ({ ...q, displayNo: runningNumber++ }));
 
+      // Acak deterministik kolom kanan soal Menjodohkan agar tidak urut lurus A, B, C...
+      let shuffledMatchChoices = [];
+      if (numberedMatch.length > 0) {
+        const rawChoices = numberedMatch.map((q, idx) => {
+          const text = (q.pasangan || q.kunci_jawaban || '').trim();
+          let hash = 0;
+          const seed = `${ex.id || 'exam'}_${idx}_${text}`;
+          for (let c = 0; c < seed.length; c++) {
+            hash = ((hash << 5) - hash) + seed.charCodeAt(c);
+            hash |= 0;
+          }
+          return { origIdx: idx, text, sortKey: hash };
+        });
+        shuffledMatchChoices = [...rawChoices].sort((a, b) => a.sortKey - b.sortKey);
+        if (shuffledMatchChoices.length > 1 && shuffledMatchChoices.every((item, idx) => item.origIdx === idx)) {
+          shuffledMatchChoices.push(shuffledMatchChoices.shift());
+        }
+        shuffledMatchChoices = shuffledMatchChoices.map((item, pos) => {
+          const letter = pos < 26 ? String.fromCharCode(65 + pos) : `A${pos - 25}`;
+          return { ...item, letter };
+        });
+        numberedMatch.forEach((q, idx) => {
+          const found = shuffledMatchChoices.find(c => c.origIdx === idx);
+          q.matchedLetter = found ? found.letter : '-';
+        });
+      }
+
+      // Hitung huruf bagian (A, B, C, D, E) secara dinamis sesuai bagian yang aktif
+      const activeSections = [];
+      if (numberedPG.length > 0) activeSections.push('PG');
+      if (numberedBS.length > 0) activeSections.push('BS');
+      if (numberedMatch.length > 0) activeSections.push('MENJODOHKAN');
+      if (numberedIsian.length > 0) activeSections.push('ISIAN');
+      if (numberedUraian.length > 0) activeSections.push('URAIAN');
+
+      const hasMultipleSections = activeSections.length > 1;
+      const getSectionPrefix = (type) => {
+        if (!hasMultipleSections) return '';
+        const idx = activeSections.indexOf(type);
+        return idx >= 0 ? `<span>${String.fromCharCode(65 + idx)}.</span>` : '';
+      };
+
       const opsiLabel = (ex.kelas === "I") ? "A atau B" : (ex.kelas === "II" || ex.kelas === "III") ? "A, B, atau C" : "A, B, C, atau D";
-      const hasMultipleSections = numberedIsian.length > 0 || numberedUraian.length > 0;
 
       return `
         <div class="max-w-6xl mx-auto p-4 lg:p-8">
@@ -2242,10 +2321,10 @@
               <!-- ISI NASKAH SOAL (1 ATAU 2 KOLOM OTOMATIS) -->
               <div class="${ex.jumlah_kolom === 2 ? 'exam-columns-2' : 'exam-columns-1'}">
                 
-                <!-- BAGIAN A: PILIHAN GANDA -->
+                <!-- BAGIAN PILIHAN GANDA -->
                 ${numberedPG.length > 0 ? `
                   <div style="font-weight: bold; margin-bottom: 6px; display: flex; gap: 6px;">
-                    ${hasMultipleSections ? '<span>A.</span>' : ''}
+                    ${getSectionPrefix('PG')}
                     <span>Berilah tanda silang (x) pada salah satu huruf ${opsiLabel} yang kamu anggap benar!</span>
                   </div>
                   ${numberedPG.map(q => {
@@ -2303,10 +2382,93 @@
       }).join('')}
                 ` : ''}
 
-                <!-- BAGIAN B: ISIAN SINGKAT -->
+                <!-- BAGIAN BENAR / SALAH -->
+                ${numberedBS.length > 0 ? `
+                  <div style="font-weight: bold; margin-top: 10px; margin-bottom: 6px; display: flex; gap: 6px; break-after: avoid;">
+                    ${getSectionPrefix('BS')}
+                    <span>Berilah tanda silang (x) pada huruf B jika pernyataan benar atau S jika pernyataan salah!</span>
+                  </div>
+                  ${numberedBS.map(q => {
+        const ans = (q.kunci_jawaban || '').toLowerCase();
+        const isB = state.showAnswerKey && (ans === 'benar' || ans === 'b');
+        const isS = state.showAnswerKey && (ans === 'salah' || ans === 's');
+        return `
+                    <div class="question-item">
+                      <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;">
+                        <div style="display: flex; align-items: flex-start; gap: 6px; flex: 1;">
+                          <span style="min-width: 18px;">${q.displayNo}.</span>
+                          <div style="flex: 1;">
+                            <div>${formatMixedText(q.pertanyaan)}</div>
+                            ${q.gambar_base64 ? `
+                              <div style="margin: 5px 0;">
+                                <img src="${q.gambar_base64}" style="max-height: 110px; max-width: 100%; object-fit: contain;" />
+                              </div>
+                            ` : ''}
+                          </div>
+                        </div>
+                        <div style="flex-shrink: 0; font-weight: bold; white-space: nowrap;">
+                          ( <span style="${isB ? 'text-decoration: underline; border: 1pt solid #000; padding: 0 3px;' : ''}">B</span> / <span style="${isS ? 'text-decoration: underline; border: 1pt solid #000; padding: 0 3px;' : ''}">S</span> )
+                        </div>
+                      </div>
+                    </div>
+                  `;
+      }).join('')}
+                ` : ''}
+
+                <!-- BAGIAN MENJODOHKAN -->
+                ${numberedMatch.length > 0 ? `
+                  <div style="${ex.jumlah_kolom === 2 ? 'column-span: all;' : ''} margin-top: 10px; margin-bottom: 8px; break-inside: avoid;">
+                    <div style="font-weight: bold; margin-bottom: 6px; display: flex; gap: 6px; break-after: avoid;">
+                      ${getSectionPrefix('MENJODOHKAN')}
+                      <span>Jodohkan pernyataan pada kolom sebelah kiri dengan pasangan jawaban yang tepat pada kolom sebelah kanan!</span>
+                    </div>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 11pt;">
+                      <thead>
+                        <tr>
+                          <th style="border: 0.75pt solid #000; padding: 4px 8px; text-align: left; width: 52%;">Pernyataan / Soal</th>
+                          <th style="border: 0.75pt solid #000; padding: 4px 8px; text-align: center; width: 10%;">Jawab</th>
+                          <th style="border: 0.75pt solid #000; padding: 4px 8px; text-align: left; width: 38%;">Pilihan Jawaban</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        ${numberedMatch.map((q, idx) => {
+        const rightChoice = shuffledMatchChoices[idx];
+        return `
+                          <tr>
+                            <td style="border: 0.75pt solid #000; padding: 5px 8px; vertical-align: top;">
+                              <div style="display: flex; align-items: flex-start; gap: 6px;">
+                                <span style="min-width: 18px;">${q.displayNo}.</span>
+                                <div style="flex: 1;">
+                                  <div>${formatMixedText(q.pertanyaan)}</div>
+                                  ${q.gambar_base64 ? `
+                                    <div style="margin: 4px 0;">
+                                      <img src="${q.gambar_base64}" style="max-height: 90px; max-width: 100%; object-fit: contain;" />
+                                    </div>
+                                  ` : ''}
+                                </div>
+                              </div>
+                            </td>
+                            <td style="border: 0.75pt solid #000; padding: 5px 6px; text-align: center; vertical-align: middle; font-weight: bold;">
+                              ${state.showAnswerKey ? `( ${q.matchedLetter} )` : '( ...... )'}
+                            </td>
+                            <td style="border: 0.75pt solid #000; padding: 5px 8px; vertical-align: top;">
+                              <div style="display: flex; align-items: flex-start; gap: 6px;">
+                                <span style="font-weight: bold; min-width: 16px;">${rightChoice ? rightChoice.letter : ''}.</span>
+                                <span style="flex: 1;">${rightChoice ? formatMixedText(rightChoice.text) : ''}</span>
+                              </div>
+                            </td>
+                          </tr>
+                        `;
+      }).join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                ` : ''}
+
+                <!-- BAGIAN ISIAN SINGKAT -->
                 ${numberedIsian.length > 0 ? `
                   <div style="font-weight: bold; margin-top: 10px; margin-bottom: 6px; display: flex; gap: 6px; break-after: avoid;">
-                    <span>B.</span>
+                    ${getSectionPrefix('ISIAN')}
                     <span>Isilah titik-titik di bawah ini dengan jawaban yang benar!</span>
                   </div>
                   ${numberedIsian.map(q => `
@@ -2327,10 +2489,10 @@
                   `).join('')}
                 ` : ''}
 
-                <!-- BAGIAN C: URAIAN / ESAI -->
+                <!-- BAGIAN URAIAN / ESAI -->
                 ${numberedUraian.length > 0 ? `
                   <div style="font-weight: bold; margin-top: 10px; margin-bottom: 6px; display: flex; gap: 6px; break-after: avoid;">
-                    <span>C.</span>
+                    ${getSectionPrefix('URAIAN')}
                     <span>Jawablah pertanyaan-pertanyaan di bawah ini dengan jawaban yang benar!</span>
                   </div>
                   ${numberedUraian.map(q => `
@@ -2356,11 +2518,14 @@
               <!-- LEMBAR KUNCI JAWABAN TERPISAH (JIKA DIAKTIFKAN) -->
               ${state.showAnswerKey ? `
                 <div style="margin-top: 20px; border-top: 1.5pt dashed #000; padding-top: 10px; break-inside: avoid;">
-                  <div style="font-weight: bold; text-align: center; margin-bottom: 6px;">KUNCI JAWABAN (${ex.mapel} - KELAS ${ex.kelas})</div>
+                  <div style="font-weight: bold; text-align: center; margin-bottom: 6px;">KUNCI JAWABAN (${escapeHtml((ex.mapel || '').toUpperCase())} - KELAS ${escapeHtml(ex.kelas)})</div>
                   <div style="font-size: 10pt; display: flex; flex-wrap: wrap; gap: 10px;">
-                    ${[...numberedPG, ...numberedIsian, ...numberedUraian].map(q => `
-                      <span><strong>${q.displayNo}.</strong> ${q.kunci_jawaban || '-'}</span>
-                    `).join(' | ')}
+                    ${[...numberedPG, ...numberedBS, ...numberedMatch, ...numberedIsian, ...numberedUraian].map(q => {
+        const keyText = q.bagian === 'MENJODOHKAN'
+          ? `${q.matchedLetter || '-'} (${escapeHtml(q.pasangan || q.kunci_jawaban || '-')})`
+          : escapeHtml(q.kunci_jawaban || '-');
+        return `<span><strong>${q.displayNo}.</strong> ${keyText}</span>`;
+      }).join(' | ')}
                   </div>
                 </div>
               ` : ''}
@@ -2856,7 +3021,26 @@
           el.addEventListener(eventName, (e) => {
             const idx = parseInt(el.getAttribute('data-idx'));
             const field = el.getAttribute('data-q-field');
-            ex.questions[idx][field] = field === 'opsi_jumlah' ? parseInt(e.target.value) : e.target.value;
+            const q = ex.questions[idx];
+            q[field] = field === 'opsi_jumlah' ? parseInt(e.target.value) : e.target.value;
+
+            if (field === 'bagian') {
+              const opsiDefault = ex.kelas === "I" ? 2 : (ex.kelas === "II" || ex.kelas === "III") ? 3 : 4;
+              if (q.bagian === 'PG') {
+                q.opsi_jumlah = q.opsi_jumlah || opsiDefault;
+                q.opsi = q.opsi || { A: "", B: "", C: "", D: "" };
+                if (!['A', 'B', 'C', 'D'].includes(q.kunci_jawaban)) q.kunci_jawaban = 'A';
+              } else if (q.bagian === 'BS') {
+                if (!['Benar', 'Salah'].includes(q.kunci_jawaban)) q.kunci_jawaban = 'Benar';
+              } else if (q.bagian === 'MENJODOHKAN') {
+                q.pasangan = q.pasangan || '';
+              }
+            }
+
+            if (field === 'pasangan') {
+              q.kunci_jawaban = e.target.value;
+            }
+
             savePersistedUIState();
             if (el.tagName === 'SELECT') renderApp();
           });
@@ -2955,7 +3139,8 @@
               opsi_jumlah: type === 'PG' ? opsiDefault : 0,
               opsi_layout: 'auto',
               opsi: { A: "", B: "", C: "", D: "" },
-              kunci_jawaban: type === 'PG' ? "A" : ""
+              pasangan: "",
+              kunci_jawaban: type === 'PG' ? "A" : type === 'BS' ? "Benar" : ""
             });
             renderApp();
           });
