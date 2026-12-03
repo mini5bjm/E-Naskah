@@ -1973,10 +1973,12 @@ KUNCI JAWABAN
         await hideActionOverlay();
         showToast(`Akun guru ${payload.nama_guru} berhasil ditambahkan!`);
         renderApp();
+        return true;
       } catch (err) {
         console.error("AddGuru Error:", err);
         await hideActionOverlay();
         showToast("Gagal menambahkan akun guru.", "error");
+        return false;
       } finally {
         setButtonLoading(triggerBtn, false);
       }
@@ -3716,6 +3718,10 @@ KUNCI JAWABAN
               <h1 class="text-2xl font-extrabold text-slate-900">Kelola Akun <span class="text-emerald-600">Wali Kelas &amp; Guru Mapel</span></h1>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-open-add-guru" class="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                <span>+ Tambah Akun Guru</span>
+              </button>
               <button type="button" id="btn-template-guru" class="px-3.5 py-2 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold flex items-center gap-1.5 transition">
                 <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
                 <span>Template (.xlsx)</span>
@@ -3731,71 +3737,6 @@ KUNCI JAWABAN
               </button>
             </div>
           </div>
-
-          <!-- Form Tambah Akun Guru -->
-          <form id="form-add-guru" class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-5">
-            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
-              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                <i data-lucide="user-plus" class="w-5 h-5 text-emerald-600"></i> Tambah Akun Guru Baru
-              </h2>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap &amp; Gelar</label>
-                <input type="text" id="new-guru-nama" required placeholder="Contoh: Ustadz Ahmad Fauzi, S.Pd.I" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-600" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Username Login</label>
-                <input type="text" id="new-guru-user" required placeholder="Contoh: guru_qh" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono bg-white focus:outline-none focus:border-blue-600" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
-                <input type="text" id="new-guru-pass" required placeholder="Password login" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono bg-white focus:outline-none focus:border-blue-600" />
-              </div>
-            </div>
-
-            <!-- Multi-Select Kelas -->
-            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/70">
-              <div class="flex items-center justify-between mb-2">
-                <label class="text-xs font-bold text-slate-700">Kelas yang Diampu (Bisa Pilih Lebih dari Satu)</label>
-                <button type="button" id="btn-new-kelas-all" class="text-[11px] font-bold text-blue-600 hover:underline">Pilih Semua / Reset</button>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                ${['I', 'II', 'III', 'IV', 'V', 'VI'].map(k => `
-                  <label class="cursor-pointer select-none">
-                    <input type="checkbox" name="new-guru-kelas" value="${k}" class="peer hidden" />
-                    <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-200 bg-white text-xs font-bold text-slate-600 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition">
-                      Kelas ${k}
-                    </span>
-                  </label>
-                `).join('')}
-              </div>
-            </div>
-
-            <!-- Multi-Select Mapel -->
-            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/70">
-              <div class="flex items-center justify-between mb-2.5">
-                <label class="text-xs font-bold text-slate-700">Mata Pelajaran yang Diampu (Bisa Pilih Lebih dari Satu)</label>
-                <button type="button" id="btn-new-mapel-reset" class="text-[11px] font-bold text-slate-500 hover:text-rose-600">Kosongkan Pilihan</button>
-              </div>
-              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1">
-                ${ALL_MAPEL_LIST.map(m => `
-                  <label class="flex items-center gap-2 p-2 rounded-xl bg-white border border-slate-200 hover:border-blue-400 cursor-pointer text-xs font-medium text-slate-700">
-                    <input type="checkbox" name="new-guru-mapel" value="${escapeHtml(m)}" class="rounded text-blue-600 focus:ring-blue-500" />
-                    <span class="truncate">${escapeHtml(m)}</span>
-                  </label>
-                `).join('')}
-              </div>
-            </div>
-
-            <div class="flex justify-end">
-              <button type="submit" class="px-6 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
-                <i data-lucide="plus" class="w-4 h-4"></i>
-                <span>Simpan &amp; Tambahkan Akun Guru</span>
-              </button>
-            </div>
-          </form>
 
           <!-- Daftar Akun Guru -->
           <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
@@ -3814,7 +3755,13 @@ KUNCI JAWABAN
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-sm">
-                  ${state.users.map(u => {
+                  ${state.users.length === 0 ? `
+                    <tr>
+                      <td colspan="5" class="py-10 text-center text-xs text-slate-400">
+                        Belum ada akun guru terdaftar. Klik tombol <strong>+ Tambah Akun Guru</strong> di atas untuk menambahkan.
+                      </td>
+                    </tr>
+                  ` : state.users.map(u => {
                     const mList = getGuruMapelList(u);
                     const kList = getGuruKelasList(u);
                     const isWali = u.jenis_guru === 'wali_kelas';
@@ -4117,6 +4064,121 @@ KUNCI JAWABAN
       container.innerHTML = renderShell(innerView);
       bindAppEvents();
       lucide.createIcons();
+    }
+
+    function showAddGuruModal() {
+      const modal = document.getElementById('modal-container');
+      modal.classList.remove('hidden');
+      modal.innerHTML = `
+        <div class="bg-white rounded-3xl max-w-3xl w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] flex flex-col animate-pop-in">
+          <div class="flex items-center justify-between pb-4 border-b border-slate-100 shrink-0">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="user-plus" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Tambah Akun Guru Baru</h3>
+                <p class="text-xs text-slate-500">Isi identitas login serta pilih kelas dan mata pelajaran yang diampu</p>
+              </div>
+            </div>
+            <button type="button" id="add-guru-close" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <form id="form-add-guru" class="space-y-4 overflow-y-auto py-4 pr-1 flex-1">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap &amp; Gelar</label>
+                <input type="text" id="new-guru-nama" required placeholder="Contoh: Ustadz Ahmad Fauzi, S.Pd.I" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Username Login</label>
+                <input type="text" id="new-guru-user" required placeholder="Contoh: guru_qh" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono bg-white focus:outline-none focus:border-blue-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+                <input type="text" id="new-guru-pass" required placeholder="Password login" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono bg-white focus:outline-none focus:border-blue-600" />
+              </div>
+            </div>
+
+            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/70">
+              <div class="flex items-center justify-between mb-2">
+                <label class="text-xs font-bold text-slate-700">Kelas yang Diampu (Bisa Pilih Lebih dari Satu)</label>
+                <button type="button" id="btn-new-kelas-all" class="text-[11px] font-bold text-blue-600 hover:underline">Pilih Semua / Reset</button>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${['I', 'II', 'III', 'IV', 'V', 'VI'].map(k => `
+                  <label class="cursor-pointer select-none">
+                    <input type="checkbox" name="new-guru-kelas" value="${k}" class="peer hidden" />
+                    <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-200 bg-white text-xs font-bold text-slate-600 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition">
+                      Kelas ${k}
+                    </span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/70">
+              <div class="flex items-center justify-between mb-2.5">
+                <label class="text-xs font-bold text-slate-700">Mata Pelajaran yang Diampu (Bisa Pilih Lebih dari Satu)</label>
+                <button type="button" id="btn-new-mapel-reset" class="text-[11px] font-bold text-slate-500 hover:text-rose-600">Kosongkan Pilihan</button>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1">
+                ${ALL_MAPEL_LIST.map(m => `
+                  <label class="flex items-center gap-2 p-2 rounded-xl bg-white border border-slate-200 hover:border-blue-400 cursor-pointer text-xs font-medium text-slate-700">
+                    <input type="checkbox" name="new-guru-mapel" value="${escapeHtml(m)}" class="rounded text-blue-600 focus:ring-blue-500" />
+                    <span class="truncate">${escapeHtml(m)}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+              <button type="button" id="add-guru-cancel" class="px-5 py-2.5 rounded-full border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition">Batal</button>
+              <button type="submit" id="add-guru-save-btn" class="px-6 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>+ Simpan &amp; Tambahkan Akun Guru</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+      if (window.lucide) lucide.createIcons();
+
+      const closeModal = () => modal.classList.add('hidden');
+      document.getElementById('add-guru-close').onclick = closeModal;
+      document.getElementById('add-guru-cancel').onclick = closeModal;
+
+      document.getElementById('btn-new-kelas-all').onclick = () => {
+        const boxes = Array.from(document.querySelectorAll('input[name="new-guru-kelas"]'));
+        const allChecked = boxes.every(b => b.checked);
+        boxes.forEach(b => { b.checked = !allChecked; });
+      };
+
+      document.getElementById('btn-new-mapel-reset').onclick = () => {
+        document.querySelectorAll('input[name="new-guru-mapel"]').forEach(b => { b.checked = false; });
+      };
+
+      document.getElementById('form-add-guru').onsubmit = async (e) => {
+        e.preventDefault();
+        const submitBtn = document.getElementById('add-guru-save-btn');
+        const mapelList = Array.from(document.querySelectorAll('input[name="new-guru-mapel"]:checked')).map(el => el.value);
+        const kelasList = Array.from(document.querySelectorAll('input[name="new-guru-kelas"]:checked')).map(el => el.value);
+        if (!mapelList.length) {
+          showToast('Pilih minimal 1 mata pelajaran yang diampu.', 'error');
+          return;
+        }
+        const ok = await addGuruToDB({
+          nama_guru: document.getElementById('new-guru-nama').value,
+          jenis_guru: (kelasList.length === 1 && mapelList.length > 1) ? 'wali_kelas' : 'guru_mapel',
+          mapel_list: mapelList,
+          kelas_list: kelasList,
+          username: document.getElementById('new-guru-user').value,
+          password: document.getElementById('new-guru-pass').value
+        }, submitBtn);
+        if (ok) closeModal();
+      };
     }
 
     function showEditGuruModal(guru) {
@@ -4835,34 +4897,7 @@ KUNCI JAWABAN
 
       // GURU MANAGEMENT EVENTS (ADMIN)
       if (state.activeMenu === 'guru') {
-        document.getElementById('btn-new-kelas-all')?.addEventListener('click', () => {
-          const boxes = Array.from(document.querySelectorAll('input[name="new-guru-kelas"]'));
-          const allChecked = boxes.every(b => b.checked);
-          boxes.forEach(b => { b.checked = !allChecked; });
-        });
-
-        document.getElementById('btn-new-mapel-reset')?.addEventListener('click', () => {
-          document.querySelectorAll('input[name="new-guru-mapel"]').forEach(b => { b.checked = false; });
-        });
-
-        document.getElementById('form-add-guru')?.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const submitBtn = e.submitter || e.currentTarget.querySelector('button[type="submit"]');
-          const mapelList = Array.from(document.querySelectorAll('input[name="new-guru-mapel"]:checked')).map(el => el.value);
-          const kelasList = Array.from(document.querySelectorAll('input[name="new-guru-kelas"]:checked')).map(el => el.value);
-          if (!mapelList.length) {
-            showToast('Pilih minimal 1 mata pelajaran yang diampu.', 'error');
-            return;
-          }
-          await addGuruToDB({
-            nama_guru: document.getElementById('new-guru-nama').value,
-            jenis_guru: (kelasList.length === 1 && mapelList.length > 1) ? 'wali_kelas' : 'guru_mapel',
-            mapel_list: mapelList,
-            kelas_list: kelasList,
-            username: document.getElementById('new-guru-user').value,
-            password: document.getElementById('new-guru-pass').value
-          }, submitBtn);
-        });
+        document.getElementById('btn-open-add-guru')?.addEventListener('click', showAddGuruModal);
 
         document.getElementById('btn-template-guru')?.addEventListener('click', downloadGuruTemplateXlsx);
         document.getElementById('btn-export-guru')?.addEventListener('click', exportGuruToXlsx);
