@@ -840,9 +840,9 @@
       if (!detected) return null;
       const clean = detected.replace(/[^a-zA-Z0-9\s'\-]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
       if (!clean) return null;
-      const exact = MAPEL_OPTIONS.find(m => m.toUpperCase() === clean);
+      const exact = ALL_MAPEL_LIST.find(m => m.toUpperCase() === clean);
       if (exact) return exact.toUpperCase();
-      const partial = MAPEL_OPTIONS.find(m =>
+      const partial = ALL_MAPEL_LIST.find(m =>
         clean.includes(m.toUpperCase()) || m.toUpperCase().includes(clean)
       );
       if (partial) return partial.toUpperCase();
@@ -852,7 +852,7 @@
       if (clean.includes('SKI') || clean.includes('SEJARAH KEBUDAYAAN')) return "SKI";
       if (clean.includes('B. ARAB') || clean.includes('BAHASA ARAB')) return "BAHASA ARAB";
       if (clean.includes('B. INDO') || clean.includes('BAHASA INDONESIA')) return "BAHASA INDONESIA";
-      if (clean.includes('B. ING') || clean.includes('BAHASA INGGRIS')) return "BAHASA INGGRIS";
+      if (/\bBING\b/.test(clean) || clean.includes('B. ING') || clean.includes('BAHASA INGGRIS')) return "BAHASA INGGRIS";
       if (clean.includes('PPKN') || clean.includes('PANCASILA') || clean.includes('PKN')) return "PENDIDIKAN PANCASILA";
       if (clean.includes('MTK') || clean.includes('MATEMATIKA')) return "MATEMATIKA";
       if (clean.includes('IPAS')) return "IPAS";
@@ -924,7 +924,7 @@
       // Fallback mapel/kelas dari nama file jika ada
       if (filename) {
         const fnMapel = matchMapelOption(filename.replace(/\.(pdf|docx)$/i, '').replace(/[_\-]/g, ' '));
-        if (fnMapel && MAPEL_OPTIONS.map(x => x.toUpperCase()).includes(fnMapel)) {
+        if (fnMapel && ALL_MAPEL_LIST.map(x => x.toUpperCase()).includes(fnMapel)) {
           // Hanya pakai jika belum terdeteksi eksplisit dari teks
           const hasExplicitMapel = allLines.slice(0, headerLimit).some(l => /(?:Mata\s*Pelajaran|Mapel)\s*[:\-]/i.test(l));
           if (!hasExplicitMapel) metadata.mapel = fnMapel;
@@ -2324,13 +2324,13 @@ KUNCI JAWABAN
     // ==========================================
     // HELPER: BUAT NASKAH BARU BERDASARKAN KELAS
     // ==========================================
-    function startNewExam(kelasPreset = null) {
+    function buildDefaultExam(kelasPreset = null) {
       const resolvedKelas = kelasPreset || state.currentUser?.kelas_list?.[0] || "IV";
       const opsiDefault = resolvedKelas === "I" ? 2 : (resolvedKelas === "II" || resolvedKelas === "III") ? 3 : 4;
       const kolomDefault = (resolvedKelas === "I" || resolvedKelas === "II" || resolvedKelas === "III") ? 1 : 2;
       const defaultMapel = state.currentUser?.mapel_list?.[0] || state.currentUser?.mapel || "AL QUR'AN HADIS";
 
-      state.currentExam = {
+      return {
         id: null,
         judul_ujian: "ASESMEN SUMATIF AKHIR SEMESTER",
         mapel: defaultMapel.toUpperCase(),
@@ -2350,6 +2350,10 @@ KUNCI JAWABAN
           }
         ]
       };
+    }
+
+    function startNewExam(kelasPreset = null) {
+      state.currentExam = buildDefaultExam(kelasPreset);
       state.activeMenu = 'editor';
       renderApp();
     }
@@ -2845,8 +2849,7 @@ KUNCI JAWABAN
     // ==========================================
     function renderEditorView() {
       if (!state.currentExam) {
-        startNewExam("IV");
-        return '';
+        state.currentExam = buildDefaultExam("IV");
       }
       const ex = state.currentExam;
       if (ex.judul_ujian) {
