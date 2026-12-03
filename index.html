@@ -1,18 +1,22 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>E-Naskah Madrasah - Generator Blanko Soal Otomatis</title>
-  
+
   <!-- PWA Manifest Data URI -->
-  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22E-Naskah%20Madrasah%22%2C%22short_name%22%3A%22E-Naskah%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23F8FAFC%22%2C%22theme_color%22%3A%22%231D4ED8%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%3Butf8%2C%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%20100'%3E%3Crect%20width%3D'100'%20height%3D'100'%20rx%3D'20'%20fill%3D'%231D4ED8'%2F%3E%3Ctext%20x%3D'50'%20y%3D'65'%20font-size%3D'50'%20text-anchor%3D'middle'%20fill%3D'white'%20font-family%3D'sans-serif'%20font-weight%3D'bold'%3E%D9%82%3C%2Ftext%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D" />
+  <link rel="manifest"
+    href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22E-Naskah%20Madrasah%22%2C%22short_name%22%3A%22E-Naskah%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23F8FAFC%22%2C%22theme_color%22%3A%22%231D4ED8%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%3Butf8%2C%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%20100'%3E%3Crect%20width%3D'100'%20height%3D'100'%20rx%3D'20'%20fill%3D'%231D4ED8'%2F%3E%3Ctext%20x%3D'50'%20y%3D'65'%20font-size%3D'50'%20text-anchor%3D'middle'%20fill%3D'white'%20font-family%3D'sans-serif'%20font-weight%3D'bold'%3E%D9%82%3C%2Ftext%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D" />
   <meta name="theme-color" content="#1D4ED8" />
 
   <!-- Google Fonts: Plus Jakarta Sans & Amiri (Arabic) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -36,9 +40,13 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 
+  <!-- SheetJS (Excel .xlsx Template, Import & Ekspor) -->
+  <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
   <style>
     /* Reset & Full Page Blogger Override */
-    html, body {
+    html,
+    body {
       margin: 0;
       padding: 0;
       background-color: #F8FAFC;
@@ -72,10 +80,23 @@
     }
 
     /* Custom Scrollbar */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #F1F5F9; }
-    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
 
     /* Print Paper Preview Styling */
     .exam-sheet {
@@ -107,19 +128,96 @@
       margin-bottom: 8px;
     }
 
+    /* Animasi Loading & Aksi Overlay */
+    @keyframes enaskahPopIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.86);
+      }
+
+      70% {
+        opacity: 1;
+        transform: scale(1.03);
+      }
+
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes enaskahPulseRing {
+      0% {
+        transform: scale(0.92);
+        opacity: 0.75;
+      }
+
+      75% {
+        transform: scale(1.45);
+        opacity: 0;
+      }
+
+      100% {
+        transform: scale(1.45);
+        opacity: 0;
+      }
+    }
+
+    @keyframes enaskahCheckDraw {
+      from {
+        stroke-dashoffset: 38;
+      }
+
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    @keyframes enaskahProgressSweep {
+      0% {
+        transform: translateX(-120%);
+      }
+
+      100% {
+        transform: translateX(280%);
+      }
+    }
+
+    .animate-pop-in {
+      animation: enaskahPopIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .animate-pulse-ring {
+      animation: enaskahPulseRing 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    .animate-check-stroke {
+      stroke-dasharray: 38;
+      stroke-dashoffset: 38;
+      animation: enaskahCheckDraw 0.42s ease-out 0.08s forwards;
+    }
+
+    .animate-progress-sweep {
+      animation: enaskahProgressSweep 1.1s ease-in-out infinite;
+    }
+
     /* PRINT MEDIA QUERY - Sembunyikan semua UI kecuali kertas soal */
     @media print {
       body * {
         visibility: hidden;
       }
+
       #app-root {
         position: static !important;
         overflow: visible !important;
         background: #FFFFFF !important;
       }
-      #printable-area, #printable-area * {
+
+      #printable-area,
+      #printable-area * {
         visibility: visible;
       }
+
       #printable-area {
         position: absolute;
         left: 0;
@@ -129,9 +227,11 @@
         padding: 0;
         box-shadow: none !important;
       }
+
       .no-print {
         display: none !important;
       }
+
       @page {
         size: auto;
         margin: 10mm 12mm;
@@ -139,13 +239,40 @@
     }
   </style>
 </head>
+
 <body>
   <div id="app-root">
     <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed top-5 right-5 z-[100000] flex flex-col gap-2 pointer-events-none no-print"></div>
+    <div id="toast-container" class="fixed top-5 right-5 z-[100000] flex flex-col gap-2 pointer-events-none no-print">
+    </div>
 
     <!-- Custom Modal Container -->
-    <div id="modal-container" class="hidden fixed inset-0 z-[100000] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print"></div>
+    <div id="modal-container"
+      class="hidden fixed inset-0 z-[100000] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    </div>
+
+    <!-- Global Action Loading Overlay (Login / Logout / Simpan) -->
+    <div id="action-anim-overlay"
+      class="hidden fixed inset-0 z-[100001] bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-4 transition-opacity duration-200 no-print">
+      <div id="action-anim-card"
+        class="w-full max-w-sm bg-white/95 rounded-3xl p-7 shadow-2xl border border-white text-center space-y-4 animate-pop-in">
+        <div class="relative w-16 h-16 mx-auto flex items-center justify-center">
+          <span id="action-anim-ring" class="absolute inset-0 rounded-full bg-blue-500/25 animate-pulse-ring"></span>
+          <div id="action-anim-icon-wrap"
+            class="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-lg shadow-blue-600/30 transition-all duration-300">
+          </div>
+        </div>
+        <div class="space-y-1">
+          <h3 id="action-anim-title" class="text-lg font-extrabold text-slate-900">Memproses...</h3>
+          <p id="action-anim-subtitle" class="text-xs font-medium text-slate-500">Mohon tunggu sebentar</p>
+        </div>
+        <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="action-anim-progress-bar"
+            class="h-full w-2/5 rounded-full bg-gradient-to-r from-blue-600 via-sky-500 to-blue-600 animate-progress-sweep">
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Main Dynamic View -->
     <div id="main-container" class="min-h-screen"></div>
@@ -191,7 +318,7 @@
       `;
       const blob = new Blob([swCode], { type: 'application/javascript' });
       const swUrl = URL.createObjectURL(blob);
-      navigator.serviceWorker.register(swUrl).catch(() => {});
+      navigator.serviceWorker.register(swUrl).catch(() => { });
     }
 
     // ==========================================
@@ -209,15 +336,55 @@
       logo_base64: ""
     };
 
+    const JUDUL_UJIAN_OPTIONS = [
+      "ASESMEN SUMATIF AKHIR SEMESTER (ASAS)",
+      "ASESMEN SUMATIF TENGAH SEMESTER (ASTS)",
+      "ASESMEN SUMATIF AKHIR TAHUN (ASAT)",
+      "UJIAN MADRASAH (UM)"
+    ];
+
+    const MAPEL_GROUPS = [
+      {
+        label: "Pendidikan Agama Islam",
+        items: [
+          "Al Qur'an Hadis",
+          "Akidah Akhlak",
+          "Fikih",
+          "Sejarah Kebudayaan Islam"
+        ]
+      },
+      {
+        label: "Mata Pelajaran Umum",
+        items: [
+          "Bahasa Arab",
+          "Pendidikan Pancasila",
+          "Bahasa Indonesia",
+          "Matematika",
+          "Ilmu Pengetahuan Alam dan Sosial",
+          "Pendidikan Jasmani, Olahraga dan Kesehatan",
+          "Seni Budaya dan Prakarya",
+          "Bahasa Inggris"
+        ]
+      },
+      {
+        label: "Muatan Lokal",
+        items: [
+          "Baca Tulis Al Qur'an"
+        ]
+      }
+    ];
+
+    const ALL_MAPEL_LIST = MAPEL_GROUPS.flatMap(g => g.items);
+
     const INITIAL_USERS = [
-      { id: "guru_1", username: "guru_qh", password: "123", nama_guru: "Ustadz Ahmad Fauzi, S.Pd.I", mapel_ampu: "Al-Qur'an Hadis", role: "guru" },
-      { id: "guru_2", username: "guru_fiqih", password: "123", nama_guru: "Ustadzah Siti Aminah, S.Pd", mapel_ampu: "Fikih & Akidah Akhlak", role: "guru" }
+      { id: "guru_1", username: "guru_qh", password: "123", nama_guru: "Ustadz Ahmad Fauzi, S.Pd.I", mapel_ampu: "Al Qur'an Hadis", role: "guru" },
+      { id: "guru_2", username: "guru_fiqih", password: "123", nama_guru: "Ustadzah Siti Aminah, S.Pd", mapel_ampu: "Fikih", role: "guru" }
     ];
 
     const INITIAL_EXAMS = [
       {
         id: "exam_kelas_1",
-        judul_ujian: "ASESMEN SUMATIF AKHIR SEMESTER",
+        judul_ujian: "ASESMEN SUMATIF AKHIR SEMESTER (ASAS)",
         mapel: "AL QUR'AN HADIS",
         kelas: "I",
         semester: "I",
@@ -258,7 +425,7 @@
       },
       {
         id: "exam_kelas_4",
-        judul_ujian: "ASESMEN SUMATIF AKHIR SEMESTER",
+        judul_ujian: "ASESMEN SUMATIF AKHIR SEMESTER (ASAS)",
         mapel: "AL QUR'AN HADIS",
         kelas: "IV",
         semester: "I",
@@ -325,8 +492,222 @@
     };
 
     // ==========================================
-    // UTILITY FUNCTIONS (TOAST, MODAL, ARABIC FORMATTER)
+    // UTILITY FUNCTIONS (TOAST, MODAL, LOADING, AUDIO, XLSX, ARABIC FORMATTER)
     // ==========================================
+    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Audio Synthesizer (Web Audio API) untuk Login & Logout tanpa ketergantungan file eksternal
+    let audioCtxInstance = null;
+    function ensureAudioContext() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!audioCtxInstance) {
+          audioCtxInstance = new AudioCtx();
+        }
+        if (audioCtxInstance.state === 'suspended') {
+          audioCtxInstance.resume().catch(() => { });
+        }
+        return audioCtxInstance;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playTone(ctx, freq, startTime, duration, volume = 0.14, type = 'triangle') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.02);
+    }
+
+    function playLoginSound() {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // Nada naik harmonis (C5 -> E5 -> G5 -> C6)
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach((freq, i) => {
+        playTone(ctx, freq, now + i * 0.09, i === notes.length - 1 ? 0.36 : 0.18, 0.14, 'triangle');
+      });
+    }
+
+    function playLogoutSound() {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // Nada turun lembut (G5 -> E5 -> C5)
+      const notes = [783.99, 659.25, 523.25];
+      notes.forEach((freq, i) => {
+        playTone(ctx, freq, now + i * 0.10, i === notes.length - 1 ? 0.35 : 0.18, 0.12, 'sine');
+      });
+    }
+
+    // Loading Button & Global Action Overlay Helpers
+    const ACTION_SVG_ICONS = {
+      spinnerSm: `<svg class="w-4 h-4 animate-spin shrink-0" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path></svg>`,
+      spinnerLg: `<svg class="w-8 h-8 animate-spin" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-95" fill="currentColor" d="M4 12a8 8 0 018-8v3.2A4.8 4.8 0 007.2 12H4z"></path></svg>`,
+      checkLg: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="animate-check-stroke" d="M5 13l4 4L19 7"/></svg>`,
+      logoutLg: `<svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`
+    };
+
+    function setButtonLoading(btn, isLoading, loadingText = 'Memproses...') {
+      if (!btn) return;
+      if (isLoading) {
+        if (!btn.dataset.originalHtml) btn.dataset.originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.classList.add('opacity-80', 'cursor-not-allowed');
+        btn.innerHTML = `${ACTION_SVG_ICONS.spinnerSm}<span>${loadingText}</span>`;
+      } else {
+        btn.disabled = false;
+        btn.classList.remove('opacity-80', 'cursor-not-allowed');
+        if (btn.dataset.originalHtml) {
+          btn.innerHTML = btn.dataset.originalHtml;
+          delete btn.dataset.originalHtml;
+          lucide.createIcons({ nodes: [btn] });
+        }
+      }
+    }
+
+    function showActionOverlay({ stateType = 'loading', title = 'Memproses...', subtitle = 'Mohon tunggu sebentar' }) {
+      const overlay = document.getElementById('action-anim-overlay');
+      const card = document.getElementById('action-anim-card');
+      const ring = document.getElementById('action-anim-ring');
+      const iconWrap = document.getElementById('action-anim-icon-wrap');
+      const titleEl = document.getElementById('action-anim-title');
+      const subEl = document.getElementById('action-anim-subtitle');
+      const progressBar = document.getElementById('action-anim-progress-bar');
+      if (!overlay) return;
+
+      titleEl.textContent = title;
+      subEl.textContent = subtitle;
+
+      if (stateType === 'success') {
+        ring.className = 'absolute inset-0 rounded-full bg-emerald-500/25 animate-pulse-ring';
+        iconWrap.className = 'relative w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30 transition-all duration-300 scale-105';
+        iconWrap.innerHTML = ACTION_SVG_ICONS.checkLg;
+        progressBar.className = 'h-full w-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-300';
+      } else if (stateType === 'logout-done') {
+        ring.className = 'absolute inset-0 rounded-full bg-blue-500/25 animate-pulse-ring';
+        iconWrap.className = 'relative w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-lg shadow-blue-600/30 transition-all duration-300 scale-105';
+        iconWrap.innerHTML = ACTION_SVG_ICONS.logoutLg;
+        progressBar.className = 'h-full w-full rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 transition-all duration-300';
+      } else {
+        ring.className = 'absolute inset-0 rounded-full bg-blue-500/25 animate-pulse-ring';
+        iconWrap.className = 'relative w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-lg shadow-blue-600/30 transition-all duration-300';
+        iconWrap.innerHTML = ACTION_SVG_ICONS.spinnerLg;
+        progressBar.className = 'h-full w-2/5 rounded-full bg-gradient-to-r from-blue-600 via-sky-500 to-blue-600 animate-progress-sweep';
+      }
+
+      if (overlay.classList.contains('hidden')) {
+        overlay.classList.remove('hidden', 'opacity-0');
+        card.classList.remove('animate-pop-in');
+        void card.offsetWidth;
+        card.classList.add('animate-pop-in');
+      }
+    }
+
+    async function hideActionOverlay() {
+      const overlay = document.getElementById('action-anim-overlay');
+      if (!overlay || overlay.classList.contains('hidden')) return;
+      overlay.classList.add('opacity-0');
+      await sleep(220);
+      overlay.classList.add('hidden');
+      overlay.classList.remove('opacity-0');
+    }
+
+    // SheetJS (.xlsx) Helpers
+    function ensureXlsxLoaded() {
+      if (!window.XLSX) {
+        showToast('Library Excel (.xlsx) masih dimuat atau koneksi terputus. Coba sebentar lagi.', 'error');
+        return false;
+      }
+      return true;
+    }
+
+    function downloadXlsxWorkbook(filename, sheets) {
+      if (!ensureXlsxLoaded()) return;
+      const wb = XLSX.utils.book_new();
+      sheets.forEach(({ name, aoa, colWidths = [], textCols = [] }) => {
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        if (colWidths.length > 0) {
+          ws['!cols'] = colWidths.map(w => ({ wch: w }));
+        }
+        if (textCols.length > 0 && ws['!ref']) {
+          const range = XLSX.utils.decode_range(ws['!ref']);
+          for (let r = range.s.r + 1; r <= range.e.r; r++) {
+            textCols.forEach(c => {
+              const addr = XLSX.utils.encode_cell({ r, c });
+              if (ws[addr]) {
+                ws[addr].t = 's';
+                ws[addr].v = String(ws[addr].v ?? '');
+              }
+            });
+          }
+        }
+        XLSX.utils.book_append_sheet(wb, ws, name);
+      });
+      XLSX.writeFile(wb, filename);
+    }
+
+    async function readXlsxFirstSheetRows(file) {
+      if (!ensureXlsxLoaded()) return null;
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const firstSheetName = wb.SheetNames[0];
+      if (!firstSheetName) return [];
+      const ws = wb.Sheets[firstSheetName];
+      return XLSX.utils.sheet_to_json(ws, { defval: '', raw: false });
+    }
+
+    function pickExcelVal(row, aliases) {
+      const map = new Map();
+      Object.keys(row || {}).forEach(k => {
+        map.set(k.trim().toLowerCase().replace(/\s+/g, ' '), row[k]);
+      });
+      for (const alias of aliases) {
+        if (map.has(alias)) return String(map.get(alias) ?? '').trim();
+      }
+      return '';
+    }
+
+    function renderMapelSelectOptions(selectedVal = '', uppercaseValue = false) {
+      const normalized = (selectedVal || '').trim().toUpperCase().replace(/^AL-QUR'AN/, "AL QUR'AN");
+      let matched = false;
+      const groupsHtml = MAPEL_GROUPS.map(group => {
+        const opts = group.items.map(item => {
+          const val = uppercaseValue ? item.toUpperCase() : item;
+          const isSel = normalized && normalized === item.toUpperCase();
+          if (isSel) matched = true;
+          return `<option value="${escapeHtml(val)}" ${isSel ? 'selected' : ''}>${escapeHtml(item)}</option>`;
+        }).join('');
+        return `<optgroup label="${escapeHtml(group.label)}">${opts}</optgroup>`;
+      }).join('');
+
+      const fallback = selectedVal && !matched
+        ? `<option value="${escapeHtml(selectedVal)}" selected>${escapeHtml(selectedVal)}</option>`
+        : '';
+
+      return groupsHtml + fallback;
+    }
     function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
       const id = 'toast-' + Date.now();
@@ -336,7 +717,7 @@
         info: 'bg-blue-600 text-white border-blue-500'
       };
       const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'alert-circle' : 'info';
-      
+
       const el = document.createElement('div');
       el.id = id;
       el.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl shadow-lg border ${colors[type]} transform transition-all duration-300 translate-y-0 opacity-100 text-sm font-medium`;
@@ -381,10 +762,10 @@
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;");
-      
+
       // Regex untuk mendeteksi blok huruf Arab beserta harakatnya
       const arabicRegex = /([\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:\s+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*)/g;
-      
+
       return escaped
         .replace(arabicRegex, '<span class="arabic-text" dir="rtl">$1</span>')
         .replace(/\n/g, '<br/>');
@@ -484,7 +865,7 @@
     // ==========================================
     // CRUD OPERATIONS (HYBRID PREVIEW / FIRESTORE)
     // ==========================================
-    async function saveExamToDB(examData) {
+    async function saveExamToDB(examData, triggerBtn = null) {
       const isNew = !examData.id;
       const examId = examData.id || 'exam_' + Date.now();
       const payload = {
@@ -505,77 +886,393 @@
       }));
       payload.questions = ordered;
 
-      if (IS_PREVIEW) {
-        const idx = state.exams.findIndex(e => e.id === examId);
-        if (idx >= 0) state.exams[idx] = payload;
-        else state.exams.unshift(payload);
-        localStorage.setItem('enaskah_exams', JSON.stringify(state.exams));
-      } else {
-        await setDoc(doc(db, 'exams', examId), payload);
-        const idx = state.exams.findIndex(e => e.id === examId);
-        if (idx >= 0) state.exams[idx] = payload;
-        else state.exams.unshift(payload);
-      }
+      setButtonLoading(triggerBtn, true, 'Menyimpan...');
+      showActionOverlay({
+        stateType: 'loading',
+        title: 'Menyimpan Naskah Soal...',
+        subtitle: IS_PREVIEW ? 'Menyimpan perubahan ke penyimpanan lokal' : 'Menyinkronkan naskah ke Cloud Firebase'
+      });
 
-      state.currentExam = payload;
-      showToast(isNew ? "Naskah soal berhasil dibuat!" : "Perubahan naskah berhasil disimpan!");
+      try {
+        if (IS_PREVIEW) {
+          const idx = state.exams.findIndex(e => e.id === examId);
+          if (idx >= 0) state.exams[idx] = payload;
+          else state.exams.unshift(payload);
+          localStorage.setItem('enaskah_exams', JSON.stringify(state.exams));
+          await sleep(320);
+        } else {
+          await Promise.all([
+            setDoc(doc(db, 'exams', examId), payload),
+            sleep(320)
+          ]);
+          const idx = state.exams.findIndex(e => e.id === examId);
+          if (idx >= 0) state.exams[idx] = payload;
+          else state.exams.unshift(payload);
+        }
+
+        state.currentExam = payload;
+        showActionOverlay({
+          stateType: 'success',
+          title: isNew ? 'Naskah Berhasil Dibuat!' : 'Perubahan Tersimpan!',
+          subtitle: `${payload.mapel} • Kelas ${payload.kelas}`
+        });
+        await sleep(500);
+        await hideActionOverlay();
+        showToast(isNew ? "Naskah soal berhasil dibuat!" : "Perubahan naskah berhasil disimpan!");
+      } catch (err) {
+        console.error("SaveExam Error:", err);
+        await hideActionOverlay();
+        showToast("Gagal menyimpan naskah soal. Coba lagi.", "error");
+      } finally {
+        setButtonLoading(triggerBtn, false);
+      }
     }
 
     async function deleteExamFromDB(examId) {
-      if (IS_PREVIEW) {
-        state.exams = state.exams.filter(e => e.id !== examId);
-        localStorage.setItem('enaskah_exams', JSON.stringify(state.exams));
-      } else {
-        await deleteDoc(doc(db, 'exams', examId));
-        state.exams = state.exams.filter(e => e.id !== examId);
+      showActionOverlay({
+        stateType: 'loading',
+        title: 'Menghapus Naskah...',
+        subtitle: 'Memperbarui daftar bank soal'
+      });
+      try {
+        if (IS_PREVIEW) {
+          state.exams = state.exams.filter(e => e.id !== examId);
+          localStorage.setItem('enaskah_exams', JSON.stringify(state.exams));
+        } else {
+          await deleteDoc(doc(db, 'exams', examId));
+          state.exams = state.exams.filter(e => e.id !== examId);
+        }
+        if (state.currentExam?.id === examId) state.currentExam = null;
+        await hideActionOverlay();
+        showToast("Naskah soal berhasil dihapus.");
+        renderApp();
+      } catch (err) {
+        await hideActionOverlay();
+        showToast("Gagal menghapus naskah soal.", "error");
       }
-      if (state.currentExam?.id === examId) state.currentExam = null;
-      showToast("Naskah soal berhasil dihapus.");
-      renderApp();
     }
 
-    async function saveKopToDB(kopData) {
-      state.kop = { ...kopData };
-      if (IS_PREVIEW) {
-        localStorage.setItem('enaskah_kop', JSON.stringify(state.kop));
-      } else {
-        await setDoc(doc(db, 'settings', 'kop_madrasah'), state.kop);
+    async function saveKopToDB(kopData, triggerBtn = null) {
+      setButtonLoading(triggerBtn, true, 'Menyimpan...');
+      showActionOverlay({
+        stateType: 'loading',
+        title: 'Menyimpan Kop Madrasah...',
+        subtitle: 'Memperbarui identitas kop surat resmi'
+      });
+      try {
+        state.kop = { ...kopData };
+        if (IS_PREVIEW) {
+          localStorage.setItem('enaskah_kop', JSON.stringify(state.kop));
+          await sleep(320);
+        } else {
+          await Promise.all([
+            setDoc(doc(db, 'settings', 'kop_madrasah'), state.kop),
+            sleep(320)
+          ]);
+        }
+        showActionOverlay({
+          stateType: 'success',
+          title: 'Kop Surat Diperbarui!',
+          subtitle: 'Pengaturan kop madrasah berhasil disimpan'
+        });
+        await sleep(480);
+        await hideActionOverlay();
+        showToast("Kop Surat Madrasah berhasil diperbarui!");
+        renderApp();
+      } catch (err) {
+        console.error("SaveKop Error:", err);
+        await hideActionOverlay();
+        showToast("Gagal menyimpan pengaturan kop surat.", "error");
+      } finally {
+        setButtonLoading(triggerBtn, false);
       }
-      showToast("Kop Surat Madrasah berhasil diperbarui!");
-      renderApp();
     }
 
-    async function addGuruToDB(guruData) {
+    async function addGuruToDB(guruData, triggerBtn = null) {
+      const cleanUser = guruData.username.trim();
+      const duplicate = state.users.some(u => u.username.toLowerCase() === cleanUser.toLowerCase());
+      if (duplicate) {
+        showToast(`Username "${cleanUser}" sudah digunakan guru lain.`, "error");
+        return;
+      }
+
       const id = 'guru_' + Date.now();
-      const payload = { id, ...guruData, role: 'guru' };
-      if (IS_PREVIEW) {
-        state.users.push(payload);
-        localStorage.setItem('enaskah_users', JSON.stringify(state.users));
-      } else {
-        await setDoc(doc(db, 'users', id), payload);
-        state.users.push(payload);
+      const payload = {
+        id,
+        nama_guru: guruData.nama_guru.trim(),
+        mapel_ampu: guruData.mapel_ampu.trim(),
+        username: cleanUser,
+        password: guruData.password.trim(),
+        role: 'guru'
+      };
+
+      setButtonLoading(triggerBtn, true, 'Menyimpan...');
+      showActionOverlay({
+        stateType: 'loading',
+        title: 'Menambahkan Akun Guru...',
+        subtitle: `Menyimpan data ${payload.nama_guru}`
+      });
+
+      try {
+        if (IS_PREVIEW) {
+          state.users.push(payload);
+          localStorage.setItem('enaskah_users', JSON.stringify(state.users));
+          await sleep(300);
+        } else {
+          await Promise.all([
+            setDoc(doc(db, 'users', id), payload),
+            sleep(300)
+          ]);
+          state.users.push(payload);
+        }
+        showActionOverlay({
+          stateType: 'success',
+          title: 'Akun Guru Ditambahkan!',
+          subtitle: `${payload.nama_guru} (${payload.mapel_ampu})`
+        });
+        await sleep(450);
+        await hideActionOverlay();
+        showToast(`Akun guru ${payload.nama_guru} berhasil ditambahkan!`);
+        renderApp();
+      } catch (err) {
+        console.error("AddGuru Error:", err);
+        await hideActionOverlay();
+        showToast("Gagal menambahkan akun guru.", "error");
+      } finally {
+        setButtonLoading(triggerBtn, false);
       }
-      showToast(`Akun guru ${guruData.nama_guru} berhasil ditambahkan!`);
-      renderApp();
+    }
+
+    async function updateGuruToDB(guruId, guruData, triggerBtn = null) {
+      const cleanUser = guruData.username.trim();
+      const duplicate = state.users.some(u => u.id !== guruId && u.username.toLowerCase() === cleanUser.toLowerCase());
+      if (duplicate) {
+        showToast(`Username "${cleanUser}" sudah digunakan akun lain.`, "error");
+        return false;
+      }
+
+      const existing = state.users.find(u => u.id === guruId) || {};
+      const payload = {
+        ...existing,
+        id: guruId,
+        nama_guru: guruData.nama_guru.trim(),
+        mapel_ampu: guruData.mapel_ampu.trim(),
+        username: cleanUser,
+        password: guruData.password.trim(),
+        role: 'guru'
+      };
+
+      setButtonLoading(triggerBtn, true, 'Menyimpan...');
+      showActionOverlay({
+        stateType: 'loading',
+        title: 'Menyimpan Perubahan Guru...',
+        subtitle: `Memperbarui akun ${payload.nama_guru}`
+      });
+
+      try {
+        if (IS_PREVIEW) {
+          const idx = state.users.findIndex(u => u.id === guruId);
+          if (idx >= 0) state.users[idx] = payload;
+          localStorage.setItem('enaskah_users', JSON.stringify(state.users));
+          await sleep(300);
+        } else {
+          await Promise.all([
+            setDoc(doc(db, 'users', guruId), payload),
+            sleep(300)
+          ]);
+          const idx = state.users.findIndex(u => u.id === guruId);
+          if (idx >= 0) state.users[idx] = payload;
+        }
+        showActionOverlay({
+          stateType: 'success',
+          title: 'Data Guru Diperbarui!',
+          subtitle: `${payload.nama_guru} berhasil disimpan`
+        });
+        await sleep(450);
+        await hideActionOverlay();
+        showToast(`Data guru ${payload.nama_guru} berhasil diperbarui!`);
+        renderApp();
+        return true;
+      } catch (err) {
+        console.error("UpdateGuru Error:", err);
+        await hideActionOverlay();
+        showToast("Gagal memperbarui data guru.", "error");
+        return false;
+      } finally {
+        setButtonLoading(triggerBtn, false);
+      }
     }
 
     async function deleteGuruFromDB(guruId) {
-      if (IS_PREVIEW) {
-        state.users = state.users.filter(u => u.id !== guruId);
-        localStorage.setItem('enaskah_users', JSON.stringify(state.users));
-      } else {
-        await deleteDoc(doc(db, 'users', guruId));
-        state.users = state.users.filter(u => u.id !== guruId);
+      showActionOverlay({
+        stateType: 'loading',
+        title: 'Menghapus Akun Guru...',
+        subtitle: 'Memperbarui daftar akun guru'
+      });
+      try {
+        if (IS_PREVIEW) {
+          state.users = state.users.filter(u => u.id !== guruId);
+          localStorage.setItem('enaskah_users', JSON.stringify(state.users));
+        } else {
+          await deleteDoc(doc(db, 'users', guruId));
+          state.users = state.users.filter(u => u.id !== guruId);
+        }
+        await hideActionOverlay();
+        showToast("Akun guru telah dihapus.");
+        renderApp();
+      } catch (err) {
+        await hideActionOverlay();
+        showToast("Gagal menghapus akun guru.", "error");
       }
-      showToast("Akun guru telah dihapus.");
-      renderApp();
+    }
+
+    function downloadGuruTemplateXlsx() {
+      const aoa = [
+        ['Nama Lengkap & Gelar', 'Mata Pelajaran Ampu', 'Username', 'Password'],
+        ['Ustadz Ahmad Fauzi, S.Pd.I', "Al Qur'an Hadis", 'guru_qh', '123'],
+        ['Ustadzah Siti Aminah, S.Pd', 'Fikih', 'guru_fiqih', '123']
+      ];
+      const mapelAoa = [
+        ['Daftar Mata Pelajaran Resmi (Referensi Pengisian)'],
+        ...ALL_MAPEL_LIST.map(m => [m])
+      ];
+      downloadXlsxWorkbook('Template_Data_Guru_ENaskah.xlsx', [
+        { name: 'Template Guru', aoa, colWidths: [32, 36, 20, 16], textCols: [0, 1, 2, 3] },
+        { name: 'Daftar Mapel', aoa: mapelAoa, colWidths: [45], textCols: [0] }
+      ]);
+      showToast('Template Excel (.xlsx) data guru berhasil diunduh!');
+    }
+
+    function exportGuruToXlsx() {
+      if (!state.users.length) {
+        showToast('Belum ada data guru untuk diekspor.', 'error');
+        return;
+      }
+      const today = new Date().toISOString().split('T')[0];
+      const aoa = [
+        ['No', 'Nama Lengkap & Gelar', 'Mata Pelajaran Ampu', 'Username', 'Password'],
+        ...state.users.map((u, idx) => [
+          idx + 1,
+          u.nama_guru || '',
+          u.mapel_ampu || '',
+          u.username || '',
+          u.password || ''
+        ])
+      ];
+      downloadXlsxWorkbook(`Data_Guru_ENaskah_${today}.xlsx`, [
+        { name: 'Data Guru', aoa, colWidths: [6, 32, 36, 20, 16], textCols: [1, 2, 3, 4] }
+      ]);
+      showToast(`Berhasil mengekspor ${state.users.length} data akun guru.`);
+    }
+
+    async function importGuruFromXlsxFile(file) {
+      if (!file) return;
+      showActionOverlay({
+        stateType: 'loading',
+        title: 'Membaca File Excel...',
+        subtitle: 'Memvalidasi dan mengimpor data guru'
+      });
+
+      try {
+        const rows = await readXlsxFirstSheetRows(file);
+        if (!rows || rows.length === 0) {
+          await hideActionOverlay();
+          showToast('File Excel kosong atau tidak memiliki baris data.', 'error');
+          return;
+        }
+
+        const toSave = [];
+        let addedCount = 0;
+        let updatedCount = 0;
+        let skippedCount = 0;
+
+        rows.forEach((row, idx) => {
+          const nama = pickExcelVal(row, ['nama lengkap & gelar', 'nama lengkap', 'nama guru', 'nama']);
+          const mapel = pickExcelVal(row, ['mata pelajaran ampu', 'mata pelajaran', 'mapel ampu', 'mapel']);
+          const username = pickExcelVal(row, ['username', 'username login', 'user']);
+          const password = pickExcelVal(row, ['password', 'kata sandi', 'pass', 'sandi']);
+
+          if (!nama || !username || !password) {
+            skippedCount++;
+            return;
+          }
+
+          const existingIdx = state.users.findIndex(u => u.username.toLowerCase() === username.toLowerCase());
+          if (existingIdx >= 0) {
+            const updatedUser = {
+              ...state.users[existingIdx],
+              nama_guru: nama,
+              mapel_ampu: mapel || state.users[existingIdx].mapel_ampu || "Al Qur'an Hadis",
+              username,
+              password,
+              role: 'guru'
+            };
+            state.users[existingIdx] = updatedUser;
+            toSave.push(updatedUser);
+            updatedCount++;
+          } else {
+            const newUser = {
+              id: `guru_${Date.now()}_${idx}`,
+              nama_guru: nama,
+              mapel_ampu: mapel || "Al Qur'an Hadis",
+              username,
+              password,
+              role: 'guru'
+            };
+            state.users.push(newUser);
+            toSave.push(newUser);
+            addedCount++;
+          }
+        });
+
+        if (toSave.length === 0) {
+          await hideActionOverlay();
+          showToast('Tidak ada data valid (pastikan kolom Nama, Username, Password terisi).', 'error');
+          return;
+        }
+
+        if (IS_PREVIEW) {
+          localStorage.setItem('enaskah_users', JSON.stringify(state.users));
+          await sleep(350);
+        } else {
+          await Promise.all([
+            ...toSave.map(u => setDoc(doc(db, 'users', u.id), u)),
+            sleep(350)
+          ]);
+        }
+
+        showActionOverlay({
+          stateType: 'success',
+          title: 'Impor Data Guru Selesai!',
+          subtitle: `${addedCount} ditambah, ${updatedCount} diperbarui`
+        });
+        await sleep(550);
+        await hideActionOverlay();
+        const skipMsg = skippedCount > 0 ? ` (${skippedCount} baris dilewati)` : '';
+        showToast(`Impor berhasil: ${addedCount} baru, ${updatedCount} diperbarui${skipMsg}.`);
+        renderApp();
+      } catch (err) {
+        console.error("ImportGuru Error:", err);
+        await hideActionOverlay();
+        showToast('Gagal membaca file Excel. Pastikan format file .xlsx valid.', 'error');
+      }
     }
 
     // ==========================================
-    // AUTHENTICATION HANDLERS (HYBRID LOGIN)
+    // AUTHENTICATION HANDLERS (HYBRID LOGIN + ANIMASI & AUDIO)
     // ==========================================
-    async function handleLoginGuru(username, password) {
+    async function handleLoginGuru(username, password, submitBtn = null) {
+      ensureAudioContext();
+      setButtonLoading(submitBtn, true, 'Memverifikasi...');
+      showActionOverlay({
+        stateType: 'loading',
+        title: 'Memverifikasi Akun Guru...',
+        subtitle: 'Memeriksa username & kata sandi Anda'
+      });
+
+      await sleep(450);
       const found = state.users.find(u => u.username.toLowerCase() === username.trim().toLowerCase() && u.password === password.trim());
+
       if (found) {
         state.currentUser = {
           id: found.id,
@@ -585,15 +1282,35 @@
           role: 'guru'
         };
         sessionStorage.setItem('enaskah_session', JSON.stringify(state.currentUser));
+        playLoginSound();
+        showActionOverlay({
+          stateType: 'success',
+          title: 'Login Berhasil!',
+          subtitle: `Selamat datang, ${found.nama_guru}`
+        });
+        await sleep(650);
+        await hideActionOverlay();
+        setButtonLoading(submitBtn, false);
         showToast(`Selamat datang, ${found.nama_guru}!`);
         renderApp();
       } else {
+        await hideActionOverlay();
+        setButtonLoading(submitBtn, false);
         showToast("Username atau Password Guru salah!", "error");
       }
     }
 
-    async function handleLoginAdmin(email, password) {
+    async function handleLoginAdmin(email, password, submitBtn = null) {
+      ensureAudioContext();
+      setButtonLoading(submitBtn, true, 'Memverifikasi...');
+      showActionOverlay({
+        stateType: 'loading',
+        title: 'Memverifikasi Akun Admin...',
+        subtitle: IS_PREVIEW ? 'Memeriksa kredensial Mode Preview' : 'Menghubungkan ke Firebase Auth'
+      });
+
       if (IS_PREVIEW) {
+        await sleep(450);
         if (email === "admin@madrasah.sch.id" && password === "admin123") {
           state.currentUser = {
             id: "admin_master",
@@ -602,16 +1319,30 @@
             role: 'admin'
           };
           sessionStorage.setItem('enaskah_session', JSON.stringify(state.currentUser));
+          playLoginSound();
+          showActionOverlay({
+            stateType: 'success',
+            title: 'Login Admin Berhasil!',
+            subtitle: 'Membuka Panel Kontrol Kurikulum'
+          });
+          await sleep(650);
+          await hideActionOverlay();
+          setButtonLoading(submitBtn, false);
           showToast("Login Admin Berhasil (Mode Preview)");
           renderApp();
         } else {
+          await hideActionOverlay();
+          setButtonLoading(submitBtn, false);
           showToast("Gunakan admin@madrasah.sch.id / admin123 untuk Mode Preview.", "error");
         }
         return;
       }
 
       try {
-        const cred = await signInWithEmailAndPassword(auth, email, password);
+        const [cred] = await Promise.all([
+          signInWithEmailAndPassword(auth, email, password),
+          sleep(450)
+        ]);
         state.currentUser = {
           id: cred.user.uid,
           name: "Admin Madrasah",
@@ -619,20 +1350,49 @@
           role: 'admin'
         };
         sessionStorage.setItem('enaskah_session', JSON.stringify(state.currentUser));
+        playLoginSound();
+        showActionOverlay({
+          stateType: 'success',
+          title: 'Login Admin Berhasil!',
+          subtitle: 'Selamat datang di E-Naskah Madrasah'
+        });
+        await sleep(650);
+        await hideActionOverlay();
+        setButtonLoading(submitBtn, false);
         showToast("Login Admin Firebase Berhasil!");
         renderApp();
       } catch (err) {
+        await hideActionOverlay();
+        setButtonLoading(submitBtn, false);
         showToast("Gagal login Admin: Periksa Email & Password di Firebase Auth.", "error");
       }
     }
 
-    async function handleLogout() {
+    async function handleLogout(triggerBtn = null) {
+      ensureAudioContext();
+      setButtonLoading(triggerBtn, true, 'Keluar...');
+      showActionOverlay({
+        stateType: 'loading',
+        title: 'Mengakhiri Sesi...',
+        subtitle: 'Menutup sesi kerja dengan aman'
+      });
+
       if (!IS_PREVIEW && state.currentUser?.role === 'admin') {
-        await signOut(auth).catch(() => {});
+        await signOut(auth).catch(() => { });
       }
+      await sleep(380);
+      playLogoutSound();
+      showActionOverlay({
+        stateType: 'logout-done',
+        title: 'Berhasil Keluar',
+        subtitle: 'Sampai jumpa kembali di E-Naskah Madrasah'
+      });
+      await sleep(620);
+
       state.currentUser = null;
       sessionStorage.removeItem('enaskah_session');
       state.activeMenu = 'dashboard';
+      await hideActionOverlay();
       showToast("Anda telah keluar dari sistem.", "info");
       renderApp();
     }
@@ -643,10 +1403,10 @@
     function startNewExam(kelasPreset = "I") {
       const opsiDefault = kelasPreset === "I" ? 2 : (kelasPreset === "II" || kelasPreset === "III") ? 3 : 4;
       const kolomDefault = (kelasPreset === "I" || kelasPreset === "II" || kelasPreset === "III") ? 1 : 2;
-      
+
       state.currentExam = {
         id: null,
-        judul_ujian: "ASESMEN SUMATIF AKHIR SEMESTER",
+        judul_ujian: "ASESMEN SUMATIF AKHIR SEMESTER (ASAS)",
         mapel: state.currentUser?.mapel ? state.currentUser.mapel.toUpperCase() : "AL QUR'AN HADIS",
         kelas: kelasPreset,
         semester: "I",
@@ -834,14 +1594,14 @@
             <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
               <div class="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Menu Utama</div>
               ${menus.map(m => {
-                const active = state.activeMenu === m.id;
-                return `
+        const active = state.activeMenu === m.id;
+        return `
                   <button data-nav="${m.id}" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-full text-sm font-semibold transition-all ${active ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}">
                     <i data-lucide="${m.icon}" class="w-4 h-4"></i>
                     <span>${m.label}</span>
                   </button>
                 `;
-              }).join('')}
+      }).join('')}
             </nav>
 
             <!-- User Profile Card -->
@@ -865,14 +1625,14 @@
           <!-- FLOATING BOTTOM NAVIGATION BAR (MOBILE) -->
           <nav class="lg:hidden fixed bottom-4 left-4 right-4 z-50 bg-slate-900/95 backdrop-blur-lg text-white rounded-full px-3 py-2 shadow-2xl border border-white/10 flex items-center justify-around no-print">
             ${menus.map(m => {
-              const active = state.activeMenu === m.id;
-              return `
+        const active = state.activeMenu === m.id;
+        return `
                 <button data-nav="${m.id}" class="nav-btn flex flex-col items-center justify-center py-1.5 px-3 rounded-full transition-all ${active ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">
                   <i data-lucide="${m.icon}" class="w-4 h-4"></i>
                   <span class="text-[10px] font-semibold mt-0.5">${m.label.split(' ')[0]}</span>
                 </button>
               `;
-            }).join('')}
+      }).join('')}
             <button id="btn-logout-mobile" class="flex flex-col items-center justify-center py-1.5 px-3 rounded-full text-rose-400 hover:text-rose-300">
               <i data-lucide="log-out" class="w-4 h-4"></i>
               <span class="text-[10px] font-semibold mt-0.5">Keluar</span>
@@ -1147,17 +1907,22 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Judul Ujian</label>
-                <input type="text" id="meta-judul" value="${ex.judul_ujian}" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm font-medium focus:outline-none focus:border-blue-600" />
+                <select id="meta-judul" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-blue-600 bg-white">
+                  ${JUDUL_UJIAN_OPTIONS.map(j => `<option value="${escapeHtml(j)}" ${ex.judul_ujian === j ? 'selected' : ''}>${escapeHtml(j)}</option>`).join('')}
+                  ${ex.judul_ujian && !JUDUL_UJIAN_OPTIONS.includes(ex.judul_ujian) ? `<option value="${escapeHtml(ex.judul_ujian)}" selected>${escapeHtml(ex.judul_ujian)}</option>` : ''}
+                </select>
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Mata Pelajaran</label>
-                <input type="text" id="meta-mapel" value="${ex.mapel}" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm font-medium focus:outline-none focus:border-blue-600" />
+                <select id="meta-mapel" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-blue-600 bg-white">
+                  ${renderMapelSelectOptions(ex.mapel, true)}
+                </select>
               </div>
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas</label>
                   <select id="meta-kelas" class="w-full px-3 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-blue-600">
-                    ${['I','II','III','IV','V','VI'].map(k => `<option value="${k}" ${ex.kelas === k ? 'selected' : ''}>Kelas ${k}</option>`).join('')}
+                    ${['I', 'II', 'III', 'IV', 'V', 'VI'].map(k => `<option value="${k}" ${ex.kelas === k ? 'selected' : ''}>Kelas ${k}</option>`).join('')}
                   </select>
                 </div>
                 <div>
@@ -1399,9 +2164,9 @@
 
               <!-- JUDUL ASESMEN & IDENTITAS UJIAN -->
               <div style="text-align: center; font-weight: bold; font-size: 11pt; line-height: 1.35; margin-bottom: 8px;">
-                <div>${ex.judul_ujian}</div>
-                <div>MATA PELAJARAN : ${ex.mapel}</div>
-                <div>KELAS ${ex.kelas} SEMESTER ${ex.semester} TAHUN PELAJARAN ${ex.tahun_pelajaran}</div>
+                <div>${escapeHtml(ex.judul_ujian)}</div>
+                <div>MATA PELAJARAN : ${escapeHtml((ex.mapel || '').toUpperCase())}</div>
+                <div>KELAS ${escapeHtml(ex.kelas)} SEMESTER ${escapeHtml(ex.semester)} TAHUN PELAJARAN ${escapeHtml(ex.tahun_pelajaran)}</div>
               </div>
 
               <!-- KOLOM NAMA SISWA -->
@@ -1420,35 +2185,35 @@
                     <span>Berilah tanda silang (x) pada salah satu huruf ${opsiLabel} yang kamu anggap benar!</span>
                   </div>
                   ${numberedPG.map(q => {
-                    const opts = ['A', 'B', 'C', 'D'].slice(0, q.opsi_jumlah || 4);
-                    const maxOptLen = Math.max(...opts.map(k => (q.opsi?.[k] || '').trim().length));
-                    const hasArabicOpt = opts.some(k => /[\u0600-\u06FF]/.test(q.opsi?.[k] || ''));
-                    
-                    // Tentukan mode susunan opsi: 'vertical' | 'grid2' | 'horizontal'
-                    let layoutMode = q.opsi_layout || 'auto';
-                    if (layoutMode === 'auto') {
-                      if (!hasArabicOpt && maxOptLen <= 12 && opts.length <= 3) {
-                        layoutMode = 'horizontal';
-                      } else if (maxOptLen <= 22 && opts.length === 4) {
-                        layoutMode = 'grid2';
-                      } else if (maxOptLen <= 20 && opts.length === 2) {
-                        layoutMode = 'grid2';
-                      } else {
-                        layoutMode = 'vertical';
-                      }
-                    }
+        const opts = ['A', 'B', 'C', 'D'].slice(0, q.opsi_jumlah || 4);
+        const maxOptLen = Math.max(...opts.map(k => (q.opsi?.[k] || '').trim().length));
+        const hasArabicOpt = opts.some(k => /[\u0600-\u06FF]/.test(q.opsi?.[k] || ''));
 
-                    // Bangun CSS Grid yang presisi & sejajar antar huruf A, B, C, D
-                    // Untuk 2 kolom: A di atas, B di bawah (kiri) dan C di atas, D di bawah (kanan)
-                    let optGridStyle = 'display: grid; grid-template-columns: 1fr; gap: 3px;';
-                    if (layoutMode === 'horizontal') {
-                      optGridStyle = `display: grid; grid-template-columns: repeat(${opts.length}, minmax(0, 1fr)); gap: 8px;`;
-                    } else if (layoutMode === 'grid2') {
-                      const rowCount = Math.ceil(opts.length / 2);
-                      optGridStyle = `display: grid; grid-auto-flow: column; grid-template-rows: repeat(${rowCount}, auto); grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; row-gap: 3px;`;
-                    }
+        // Tentukan mode susunan opsi: 'vertical' | 'grid2' | 'horizontal'
+        let layoutMode = q.opsi_layout || 'auto';
+        if (layoutMode === 'auto') {
+          if (!hasArabicOpt && maxOptLen <= 12 && opts.length <= 3) {
+            layoutMode = 'horizontal';
+          } else if (maxOptLen <= 22 && opts.length === 4) {
+            layoutMode = 'grid2';
+          } else if (maxOptLen <= 20 && opts.length === 2) {
+            layoutMode = 'grid2';
+          } else {
+            layoutMode = 'vertical';
+          }
+        }
 
-                    return `
+        // Bangun CSS Grid yang presisi & sejajar antar huruf A, B, C, D
+        // Untuk 2 kolom: A di atas, B di bawah (kiri) dan C di atas, D di bawah (kanan)
+        let optGridStyle = 'display: grid; grid-template-columns: 1fr; gap: 3px;';
+        if (layoutMode === 'horizontal') {
+          optGridStyle = `display: grid; grid-template-columns: repeat(${opts.length}, minmax(0, 1fr)); gap: 8px;`;
+        } else if (layoutMode === 'grid2') {
+          const rowCount = Math.ceil(opts.length / 2);
+          optGridStyle = `display: grid; grid-auto-flow: column; grid-template-rows: repeat(${rowCount}, auto); grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; row-gap: 3px;`;
+        }
+
+        return `
                       <div class="question-item">
                         <div style="display: flex; align-items: flex-start; gap: 6px;">
                           <span style="min-width: 18px;">${q.displayNo}.</span>
@@ -1471,7 +2236,7 @@
                         </div>
                       </div>
                     `;
-                  }).join('')}
+      }).join('')}
                 ` : ''}
 
                 <!-- BAGIAN B: ISIAN SINGKAT -->
@@ -1546,8 +2311,8 @@
     // RENDER: MENU 4 - BANK SOAL & ARSIP
     // ==========================================
     function renderBankView() {
-      const filtered = state.filterKelas === 'ALL' 
-        ? state.exams 
+      const filtered = state.filterKelas === 'ALL'
+        ? state.exams
         : state.exams.filter(e => e.kelas === state.filterKelas);
 
       return `
@@ -1711,13 +2476,32 @@
 
           <!-- Manajemen Akun Guru -->
           <div class="bg-white rounded-3xl p-6 lg:p-8 border border-slate-200/80 shadow-sm">
-            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 pb-3 mb-5 border-b border-slate-100">
-              <i data-lucide="user-plus" class="w-5 h-5 text-emerald-600"></i> Kelola Akun Guru Pembuat Soal
-            </h2>
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-5 border-b border-slate-100">
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="user-plus" class="w-5 h-5 text-emerald-600"></i> Kelola Akun Guru Pembuat Soal
+              </h2>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-template-guru" class="px-3.5 py-2 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                  <span>Template (.xlsx)</span>
+                </button>
+                <label class="cursor-pointer px-3.5 py-2 rounded-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                  <span>Impor (.xlsx)</span>
+                  <input type="file" id="input-import-guru" accept=".xlsx,.xls" class="hidden" />
+                </label>
+                <button type="button" id="btn-export-guru" class="px-3.5 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  <span>Ekspor (.xlsx)</span>
+                </button>
+              </div>
+            </div>
 
             <form id="form-add-guru" class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-6 bg-slate-50 p-4 rounded-2xl">
               <input type="text" id="new-guru-nama" required placeholder="Nama Lengkap & Gelar" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white" />
-              <input type="text" id="new-guru-mapel" required placeholder="Mata Pelajaran Ampu" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white" />
+              <select id="new-guru-mapel" required class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white font-medium">
+                ${renderMapelSelectOptions("Al Qur'an Hadis", false)}
+              </select>
               <input type="text" id="new-guru-user" required placeholder="Username Login" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white" />
               <div class="flex gap-2">
                 <input type="text" id="new-guru-pass" required placeholder="Password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white" />
@@ -1741,12 +2525,15 @@
                 <tbody class="divide-y divide-slate-100 text-sm">
                   ${state.users.map(u => `
                     <tr>
-                      <td class="py-3 px-3 font-semibold text-slate-900">${u.nama_guru}</td>
-                      <td class="py-3 px-3 text-slate-600 text-xs">${u.mapel_ampu}</td>
-                      <td class="py-3 px-3 font-mono text-xs text-blue-600 font-bold">${u.username}</td>
-                      <td class="py-3 px-3 font-mono text-xs text-slate-500">${u.password}</td>
+                      <td class="py-3 px-3 font-semibold text-slate-900">${escapeHtml(u.nama_guru)}</td>
+                      <td class="py-3 px-3 text-slate-600 text-xs">${escapeHtml(u.mapel_ampu)}</td>
+                      <td class="py-3 px-3 font-mono text-xs text-blue-600 font-bold">${escapeHtml(u.username)}</td>
+                      <td class="py-3 px-3 font-mono text-xs text-slate-500">${escapeHtml(u.password)}</td>
                       <td class="py-3 px-3 text-right">
-                        <button data-del-guru="${u.id}" class="px-3 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">Hapus</button>
+                        <div class="inline-flex items-center gap-1.5">
+                          <button data-edit-guru="${escapeHtml(u.id)}" class="px-3 py-1 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 text-xs font-bold transition">Edit</button>
+                          <button data-del-guru="${escapeHtml(u.id)}" class="px-3 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">Hapus</button>
+                        </div>
                       </td>
                     </tr>
                   `).join('')}
@@ -1763,7 +2550,7 @@
     // ==========================================
     function renderApp() {
       const container = document.getElementById('main-container');
-      
+
       if (!state.currentUser) {
         container.innerHTML = renderLoginView();
         bindLoginEvents();
@@ -1783,6 +2570,74 @@
       lucide.createIcons();
     }
 
+    function showEditGuruModal(guru) {
+      const modal = document.getElementById('modal-container');
+      modal.classList.remove('hidden');
+      modal.innerHTML = `
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-pop-in">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                <i data-lucide="user-cog" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Edit Data Guru</h3>
+                <p class="text-xs text-slate-500">Perbarui identitas dan akun login guru</p>
+              </div>
+            </div>
+            <button type="button" id="edit-guru-close" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <form id="form-edit-guru" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap & Gelar</label>
+              <input type="text" id="edit-guru-nama" required value="${escapeHtml(guru.nama_guru || '')}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Mata Pelajaran Ampu</label>
+              <select id="edit-guru-mapel" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white font-medium focus:outline-none focus:border-blue-600">
+                ${renderMapelSelectOptions(guru.mapel_ampu || '', false)}
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Username Login</label>
+                <input type="text" id="edit-guru-user" required value="${escapeHtml(guru.username || '')}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:border-blue-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+                <input type="text" id="edit-guru-pass" required value="${escapeHtml(guru.password || '')}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:border-blue-600" />
+              </div>
+            </div>
+            <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+              <button type="button" id="edit-guru-cancel" class="px-5 py-2.5 rounded-full border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition">Batal</button>
+              <button type="submit" id="edit-guru-save-btn" class="px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                <span>Simpan Perubahan</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+      lucide.createIcons();
+
+      const closeModal = () => modal.classList.add('hidden');
+      document.getElementById('edit-guru-close').onclick = closeModal;
+      document.getElementById('edit-guru-cancel').onclick = closeModal;
+      document.getElementById('form-edit-guru').onsubmit = async (e) => {
+        e.preventDefault();
+        const saveBtn = document.getElementById('edit-guru-save-btn');
+        const ok = await updateGuruToDB(guru.id, {
+          nama_guru: document.getElementById('edit-guru-nama').value,
+          mapel_ampu: document.getElementById('edit-guru-mapel').value,
+          username: document.getElementById('edit-guru-user').value,
+          password: document.getElementById('edit-guru-pass').value
+        }, saveBtn);
+        if (ok) closeModal();
+      };
+    }
+
     function bindLoginEvents() {
       document.getElementById('tab-guru')?.addEventListener('click', () => {
         state.loginTab = 'guru';
@@ -1797,14 +2652,16 @@
         e.preventDefault();
         const u = document.getElementById('guru-username').value;
         const p = document.getElementById('guru-password').value;
-        handleLoginGuru(u, p);
+        const submitBtn = e.submitter || e.currentTarget.querySelector('button[type="submit"]');
+        handleLoginGuru(u, p, submitBtn);
       });
 
       document.getElementById('form-login-admin')?.addEventListener('submit', (e) => {
         e.preventDefault();
         const em = document.getElementById('admin-email').value;
         const pw = document.getElementById('admin-password').value;
-        handleLoginAdmin(em, pw);
+        const submitBtn = e.submitter || e.currentTarget.querySelector('button[type="submit"]');
+        handleLoginAdmin(em, pw, submitBtn);
       });
     }
 
@@ -1818,8 +2675,8 @@
       });
 
       // Logout
-      document.getElementById('btn-logout-desktop')?.addEventListener('click', handleLogout);
-      document.getElementById('btn-logout-mobile')?.addEventListener('click', handleLogout);
+      document.getElementById('btn-logout-desktop')?.addEventListener('click', (e) => handleLogout(e.currentTarget));
+      document.getElementById('btn-logout-mobile')?.addEventListener('click', (e) => handleLogout(e.currentTarget));
 
       // Dashboard Presets & Actions
       document.getElementById('hero-new-exam')?.addEventListener('click', () => startNewExam("IV"));
@@ -1893,8 +2750,8 @@
       if (state.activeMenu === 'editor' && state.currentExam) {
         const ex = state.currentExam;
 
-        document.getElementById('meta-judul')?.addEventListener('input', e => ex.judul_ujian = e.target.value);
-        document.getElementById('meta-mapel')?.addEventListener('input', e => ex.mapel = e.target.value);
+        document.getElementById('meta-judul')?.addEventListener('change', e => ex.judul_ujian = e.target.value);
+        document.getElementById('meta-mapel')?.addEventListener('change', e => ex.mapel = e.target.value);
         document.getElementById('meta-kelas')?.addEventListener('change', e => {
           ex.kelas = e.target.value;
           // Otomatis sesuaikan jumlah opsi standar kelas jika user mengubah kelas
@@ -2022,13 +2879,13 @@
         });
 
         // Save & Goto Preview
-        document.getElementById('btn-save-exam')?.addEventListener('click', async () => {
-          await saveExamToDB(ex);
+        document.getElementById('btn-save-exam')?.addEventListener('click', async (e) => {
+          await saveExamToDB(ex, e.currentTarget);
           renderApp();
         });
 
-        document.getElementById('btn-goto-preview')?.addEventListener('click', async () => {
-          await saveExamToDB(ex);
+        document.getElementById('btn-goto-preview')?.addEventListener('click', async (e) => {
+          await saveExamToDB(ex, e.currentTarget);
           state.activeMenu = 'preview';
           renderApp();
         });
@@ -2078,12 +2935,12 @@
           }
         });
 
-        document.getElementById('btn-reset-kop-drive')?.addEventListener('click', async () => {
+        document.getElementById('btn-reset-kop-drive')?.addEventListener('click', async (e) => {
           await saveKopToDB({
             ...state.kop,
             mode: 'image',
             banner_url: DEFAULT_KOP_BANNER_URL
-          });
+          }, e.currentTarget);
         });
 
         document.getElementById('kop-logo-input')?.addEventListener('change', async (e) => {
@@ -2096,6 +2953,7 @@
 
         document.getElementById('form-kop-settings')?.addEventListener('submit', async (e) => {
           e.preventDefault();
+          const submitBtn = e.submitter || e.currentTarget.querySelector('button[type="submit"]');
           await saveKopToDB({
             mode: state.kop.mode || 'image',
             banner_url: document.getElementById('kop-banner-url')?.value || tempBannerUrl,
@@ -2104,16 +2962,35 @@
             akta_akreditasi: document.getElementById('kop-akta')?.value || state.kop.akta_akreditasi,
             alamat_kontak: document.getElementById('kop-alamat')?.value || state.kop.alamat_kontak,
             logo_base64: tempLogoBase64
-          });
+          }, submitBtn);
         });
 
         document.getElementById('form-add-guru')?.addEventListener('submit', async (e) => {
           e.preventDefault();
+          const submitBtn = e.submitter || e.currentTarget.querySelector('button[type="submit"]');
           await addGuruToDB({
             nama_guru: document.getElementById('new-guru-nama').value,
             mapel_ampu: document.getElementById('new-guru-mapel').value,
             username: document.getElementById('new-guru-user').value,
             password: document.getElementById('new-guru-pass').value
+          }, submitBtn);
+        });
+
+        document.getElementById('btn-template-guru')?.addEventListener('click', downloadGuruTemplateXlsx);
+        document.getElementById('btn-export-guru')?.addEventListener('click', exportGuruToXlsx);
+        document.getElementById('input-import-guru')?.addEventListener('change', async (e) => {
+          const file = e.target.files[0];
+          if (file) {
+            await importGuruFromXlsxFile(file);
+            e.target.value = '';
+          }
+        });
+
+        document.querySelectorAll('[data-edit-guru]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-edit-guru');
+            const guru = state.users.find(u => u.id === id);
+            if (guru) showEditGuruModal(guru);
           });
         });
 
@@ -2141,4 +3018,5 @@
     })();
   </script>
 </body>
+
 </html>
