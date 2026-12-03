@@ -546,6 +546,7 @@
       loginTab: 'guru', // 'guru' | 'admin'
       activeMenu: 'dashboard', // 'dashboard' | 'editor' | 'preview' | 'bank' | 'guru' | 'settings'
       settingsTab: 'kop', // 'kop' | 'firebase' | 'backup'
+      settingsMenuOpen: true,
       kop: { ...DEFAULT_KOP },
       users: [],
       exams: [],
@@ -2528,6 +2529,38 @@ KUNCI JAWABAN
               <div class="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Menu Utama</div>
               ${menus.map(m => {
         const active = state.activeMenu === m.id;
+        if (m.id === 'settings') {
+          const subOpen = state.settingsMenuOpen || active;
+          const subItems = [
+            { id: 'kop', label: 'Kop Soal', icon: 'building-2' },
+            { id: 'firebase', label: 'Firebase', icon: 'database' },
+            { id: 'backup', label: 'Backup & Restore', icon: 'hard-drive-download' }
+          ];
+          return `
+                  <div class="space-y-1">
+                    <button type="button" id="nav-settings-toggle" class="w-full flex items-center justify-between px-4 py-3 rounded-full text-sm font-semibold transition-all ${active ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}">
+                      <span class="flex items-center gap-3.5">
+                        <i data-lucide="${m.icon}" class="w-4 h-4"></i>
+                        <span>${m.label}</span>
+                      </span>
+                      <i data-lucide="${subOpen ? 'chevron-down' : 'chevron-right'}" class="w-4 h-4 opacity-80"></i>
+                    </button>
+                    ${subOpen ? `
+                      <div class="ml-5 pl-3 border-l-2 border-slate-200 space-y-1 py-1">
+                        ${subItems.map(sub => {
+                          const subActive = active && (state.settingsTab || 'kop') === sub.id;
+                          return `
+                            <button type="button" data-sidebar-settings-tab="${sub.id}" class="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all ${subActive ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}">
+                              <i data-lucide="${sub.icon}" class="w-3.5 h-3.5"></i>
+                              <span>${sub.label}</span>
+                            </button>
+                          `;
+                        }).join('')}
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+        }
         return `
                   <button data-nav="${m.id}" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-full text-sm font-semibold transition-all ${active ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}">
                     <i data-lucide="${m.icon}" class="w-4 h-4"></i>
@@ -3733,8 +3766,8 @@ KUNCI JAWABAN
               <span class="text-xs font-bold uppercase tracking-wider text-blue-600">PENGATURAN SISTEM</span>
               <h1 class="text-2xl font-extrabold text-slate-900">Pengaturan <span class="text-blue-600">Aplikasi &amp; Data</span></h1>
             </div>
-            <!-- Submenu Tabs -->
-            <div class="flex flex-wrap items-center gap-1.5 bg-white p-1.5 rounded-full border border-slate-200/80 shadow-sm">
+            <!-- Submenu Tabs (Mobile) -->
+            <div class="lg:hidden flex flex-wrap items-center gap-1.5 bg-white p-1.5 rounded-full border border-slate-200/80 shadow-sm">
               ${tabs.map(t => `
                 <button type="button" data-settings-tab="${t.id}" class="settings-tab-btn px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition ${tab === t.id ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
                   <i data-lucide="${t.icon}" class="w-3.5 h-3.5"></i>
@@ -3842,31 +3875,13 @@ KUNCI JAWABAN
               <input type="checkbox" id="fb-local-mode" ${IS_PREVIEW ? 'checked' : ''} class="w-5 h-5 rounded text-blue-600" />
             </label>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">API Key</label>
-                <input type="text" id="fb-api-key" value="${escapeHtml(firebaseConfig.apiKey || '')}" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-600" />
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-bold text-slate-700">Tempel (Copy-Paste) Langsung Kode <code class="px-1.5 py-0.5 rounded bg-slate-100 text-blue-700">firebaseConfig</code> dari Firebase Console</label>
+                <span id="fb-parse-badge" class="text-[11px] font-bold text-emerald-600">Konfigurasi Siap</span>
               </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Auth Domain</label>
-                <input type="text" id="fb-auth-domain" value="${escapeHtml(firebaseConfig.authDomain || '')}" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-600" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Project ID</label>
-                <input type="text" id="fb-project-id" value="${escapeHtml(firebaseConfig.projectId || '')}" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-600" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Storage Bucket</label>
-                <input type="text" id="fb-storage-bucket" value="${escapeHtml(firebaseConfig.storageBucket || '')}" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-600" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Messaging Sender ID</label>
-                <input type="text" id="fb-sender-id" value="${escapeHtml(firebaseConfig.messagingSenderId || '')}" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-600" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">App ID</label>
-                <input type="text" id="fb-app-id" value="${escapeHtml(firebaseConfig.appId || '')}" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-600" />
-              </div>
+              <textarea id="fb-config-paste" rows="9" spellcheck="false" class="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-slate-900 text-emerald-300 text-xs font-mono leading-relaxed focus:outline-none focus:border-blue-500" placeholder="Tempel seluruh kode const firebaseConfig = { ... }; dari Firebase Console di sini...">${escapeHtml('const firebaseConfig = ' + JSON.stringify(firebaseConfig, null, 2) + ';')}</textarea>
+              <p class="text-[11px] text-slate-500 mt-1.5">Cukup salin langsung blok <strong>firebaseConfig</strong> (atau seluruh cuplikan SDK Web) dari Project Settings Firebase Anda lalu tempel di kotak di atas.</p>
             </div>
 
             <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
@@ -4127,6 +4142,25 @@ KUNCI JAWABAN
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.activeMenu = btn.getAttribute('data-nav');
+          renderApp();
+        });
+      });
+
+      document.getElementById('nav-settings-toggle')?.addEventListener('click', () => {
+        if (state.activeMenu !== 'settings') {
+          state.activeMenu = 'settings';
+          state.settingsMenuOpen = true;
+        } else {
+          state.settingsMenuOpen = !state.settingsMenuOpen;
+        }
+        renderApp();
+      });
+
+      document.querySelectorAll('[data-sidebar-settings-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeMenu = 'settings';
+          state.settingsMenuOpen = true;
+          state.settingsTab = btn.getAttribute('data-sidebar-settings-tab');
           renderApp();
         });
       });
@@ -4568,23 +4602,47 @@ KUNCI JAWABAN
           }, submitBtn);
         });
 
-        // Firebase Settings
+        // Firebase Settings (Direct Copy-Paste Parser)
+        function parseFirebaseConfigSnippet(raw) {
+          const text = String(raw || '');
+          const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId'];
+          const extracted = {};
+          keys.forEach(k => {
+            const re = new RegExp('["\']?' + k + '["\']?\s*:\s*["\']([^"\']+)["\']');
+            const m = text.match(re);
+            if (m && m[1]) extracted[k] = m[1].trim();
+          });
+          if (!extracted.apiKey || !extracted.projectId) return null;
+          return extracted;
+        }
+
+        document.getElementById('fb-config-paste')?.addEventListener('input', (e) => {
+          const badge = document.getElementById('fb-parse-badge');
+          if (!badge) return;
+          const parsed = parseFirebaseConfigSnippet(e.target.value);
+          if (parsed) {
+            badge.textContent = 'Terdeteksi Project: ' + parsed.projectId;
+            badge.className = 'text-[11px] font-bold text-emerald-600';
+          } else {
+            badge.textContent = 'Format belum lengkap (butuh apiKey & projectId)';
+            badge.className = 'text-[11px] font-bold text-rose-600';
+          }
+        });
+
         document.getElementById('form-firebase-settings')?.addEventListener('submit', async (e) => {
           e.preventDefault();
           const useLocal = document.getElementById('fb-local-mode').checked;
-          const newCfg = {
-            apiKey: document.getElementById('fb-api-key').value.trim(),
-            authDomain: document.getElementById('fb-auth-domain').value.trim(),
-            projectId: document.getElementById('fb-project-id').value.trim(),
-            storageBucket: document.getElementById('fb-storage-bucket').value.trim(),
-            messagingSenderId: document.getElementById('fb-sender-id').value.trim(),
-            appId: document.getElementById('fb-app-id').value.trim()
-          };
+          const rawPaste = document.getElementById('fb-config-paste')?.value || '';
+          const newCfg = parseFirebaseConfigSnippet(rawPaste);
+          if (!newCfg && !useLocal) {
+            showToast('Kode firebaseConfig tidak valid. Pastikan berisi apiKey dan projectId.', 'error');
+            return;
+          }
           try {
-            localStorage.setItem('enaskah_firebase_config', JSON.stringify(newCfg));
+            if (newCfg) localStorage.setItem('enaskah_firebase_config', JSON.stringify(newCfg));
             localStorage.setItem('enaskah_use_local_mode', useLocal ? 'true' : 'false');
           } catch (err) {}
-          firebaseConfig = newCfg;
+          if (newCfg) firebaseConfig = newCfg;
           IS_PREVIEW = useLocal;
           showToast('Konfigurasi Firebase disimpan! Memuat ulang koneksi...');
           setTimeout(() => location.reload(), 650);
