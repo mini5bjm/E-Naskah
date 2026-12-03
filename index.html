@@ -552,7 +552,8 @@
       currentExam: null,
       showAnswerKey: false,
       filterKelas: 'ALL',
-      loading: false
+      loading: false,
+      firebaseSyncError: null
     };
 
     // ==========================================
@@ -1604,21 +1605,27 @@ KUNCI JAWABAN
         return;
       }
 
+      state.firebaseSyncError = null;
       try {
         // 1. Cek & Seed Kop Madrasah
         const kopRef = doc(db, 'settings', 'kop_madrasah');
         const kopSnap = await getDoc(kopRef);
         if (!kopSnap.exists()) {
-          await setDoc(kopRef, DEFAULT_KOP);
+          try { await setDoc(kopRef, DEFAULT_KOP); } catch (e) {}
           state.kop = { ...DEFAULT_KOP };
         } else {
           state.kop = { ...DEFAULT_KOP, ...kopSnap.data() };
         }
 
-        // Cek metadata seed agar data dummy yang sudah dihapus tidak muncul kembali saat refresh
+        // Cek metadata seed secara aman (tidak memblokir jika rules Firestore membatasi app_meta)
         const metaRef = doc(db, 'settings', 'app_meta');
-        const metaSnap = await getDoc(metaRef);
-        const metaData = metaSnap.exists() ? metaSnap.data() : {};
+        let metaData = {};
+        try {
+          const metaSnap = await getDoc(metaRef);
+          if (metaSnap.exists()) metaData = metaSnap.data() || {};
+        } catch (metaErr) {
+          console.warn('app_meta read skipped:', metaErr?.code || metaErr?.message);
+        }
         let metaChanged = false;
         const nextMeta = { ...metaData };
 
@@ -1667,10 +1674,15 @@ KUNCI JAWABAN
         try { localStorage.setItem('enaskah_seeded_exams', 'true'); } catch (e) {}
 
         if (metaChanged) {
-          await setDoc(metaRef, nextMeta, { merge: true });
+          try {
+            await setDoc(metaRef, nextMeta, { merge: true });
+          } catch (metaWriteErr) {
+            console.warn('app_meta write skipped:', metaWriteErr?.code || metaWriteErr?.message);
+          }
         }
       } catch (err) {
         console.error("AutoSetup Error:", err);
+        state.firebaseSyncError = err?.message || err?.code || 'Koneksi / Izin Firestore ditolak';
         showToast("Gagal sinkronisasi awal dengan Firebase. Cek konfigurasi.", "error");
       }
     }
@@ -1755,10 +1767,8 @@ KUNCI JAWABAN
           state.exams = state.exams.filter(e => e.id !== examId);
           localStorage.setItem('enaskah_exams', JSON.stringify(state.exams));
         } else {
-          await Promise.all([
-            deleteDoc(doc(db, 'exams', examId)),
-            setDoc(doc(db, 'settings', 'app_meta'), { seeded_exams: true }, { merge: true })
-          ]);
+          await deleteDoc(doc(db, 'exams', examId));
+          setDoc(doc(db, 'settings', 'app_meta'), { seeded_exams: true }, { merge: true }).catch(() => {});
           state.exams = state.exams.filter(e => e.id !== examId);
         }
         if (state.currentExam?.id === examId) state.currentExam = null;
@@ -1967,10 +1977,8 @@ KUNCI JAWABAN
           state.users = state.users.filter(u => u.id !== guruId);
           localStorage.setItem('enaskah_users', JSON.stringify(state.users));
         } else {
-          await Promise.all([
-            deleteDoc(doc(db, 'users', guruId)),
-            setDoc(doc(db, 'settings', 'app_meta'), { seeded_users: true }, { merge: true })
-          ]);
+          await deleteDoc(doc(db, 'users', guruId));
+          setDoc(doc(db, 'settings', 'app_meta'), { seeded_users: true }, { merge: true }).catch(() => {});
           state.users = state.users.filter(u => u.id !== guruId);
         }
         await hideActionOverlay();
@@ -3821,8 +3829,8 @@ KUNCI JAWABAN
               <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
                 <i data-lucide="database" class="w-5 h-5 text-amber-500"></i> Konfigurasi Cloud Firebase
               </h2>
-              <span class="px-3 py-1 rounded-full text-xs font-bold ${IS_PREVIEW ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}">
-                ${IS_PREVIEW ? 'Mode Lokal (Browser Storage)' : 'Terhubung: ' + escapeHtml(firebaseConfig.projectId)}
+              <span class="px-3 py-1 rounded-full text-xs font-bold ${IS_PREVIEW ? 'bg-amber-100 text-amber-800' : (state.firebaseSyncError ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700')}">
+                ${IS_PREVIEW ? 'Mode Lokal (Browser Storage)' : (state.firebaseSyncError ? 'Gagal Sinkronisasi' : 'Terhubung: ' + escapeHtml(firebaseConfig.projectId))}
               </span>
             </div>
 
