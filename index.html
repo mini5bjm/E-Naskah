@@ -3417,12 +3417,14 @@ KUNCI JAWABAN
 
         // Bangun CSS Grid yang presisi & sejajar antar huruf A, B, C, D
         // Untuk 2 kolom: A di atas, B di bawah (kiri) dan C di atas, D di bawah (kanan)
-        let optGridStyle = 'display: grid; grid-template-columns: 1fr; gap: 3px;';
+        let optGridStyle = hasImgOpt
+          ? 'display: grid; grid-template-columns: 1fr; gap: 12px;'
+          : 'display: grid; grid-template-columns: 1fr; gap: 3px;';
         if (layoutMode === 'horizontal') {
-          optGridStyle = `display: grid; grid-template-columns: repeat(${opts.length}, minmax(0, 1fr)); gap: 8px;`;
+          optGridStyle = `display: grid; grid-template-columns: repeat(${opts.length}, minmax(0, 1fr)); gap: ${hasImgOpt ? '16px' : '8px'};`;
         } else if (layoutMode === 'grid2') {
           const rowCount = Math.ceil(opts.length / 2);
-          optGridStyle = `display: grid; grid-auto-flow: column; grid-template-rows: repeat(${rowCount}, auto); grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; row-gap: 3px;`;
+          optGridStyle = `display: grid; grid-auto-flow: column; grid-template-rows: repeat(${rowCount}, auto); grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: ${hasImgOpt ? '22px' : '14px'}; row-gap: ${hasImgOpt ? '12px' : '3px'};`;
         }
 
         return `
@@ -3437,7 +3439,7 @@ KUNCI JAWABAN
                                 <img src="${q.gambar_base64}" style="max-height: 115px; max-width: 100%; object-fit: contain; border: 0.5pt solid #ccc; padding: 2px;" />
                               </div>
                             ` : ''}
-                            <div style="margin-top: 4px; ${optGridStyle}">
+                            <div style="margin-top: ${hasImgOpt ? '8px' : '4px'}; ${optGridStyle}">
                               ${opts.map(opt => {
                                 const optText = (q.opsi?.[opt] || '').trim();
                                 const optImg = q.opsi_gambar?.[opt];
@@ -3446,7 +3448,7 @@ KUNCI JAWABAN
                                   <span style="flex-shrink: 0; font-weight: ${state.showAnswerKey && q.kunci_jawaban === opt ? 'bold' : 'normal'}; text-decoration: ${state.showAnswerKey && q.kunci_jawaban === opt ? 'underline' : 'none'};">${opt}.</span>
                                   <div style="word-break: break-word; min-width: 0;">
                                     ${optText ? `<div>${formatMixedText(optText)}</div>` : ''}
-                                    ${optImg ? `<img src="${optImg}" style="max-height: 70px; max-width: 100%; object-fit: contain; display: block; margin-top: ${optText ? '3px' : '0'}; border: 0.5pt solid #cbd5e1; padding: 2px; background: #fff;" />` : ''}
+                                    ${optImg ? `<img src="${optImg}" style="max-height: ${layoutMode === 'horizontal' ? '95px' : '115px'}; max-width: 100%; object-fit: contain; display: block; margin-top: ${optText ? '4px' : '0'}; border: 0.5pt solid #cbd5e1; padding: 3px; background: #fff;" />` : ''}
                                   </div>
                                 </div>
                               `;
@@ -4541,7 +4543,7 @@ KUNCI JAWABAN
             const optKey = input.getAttribute('data-opt-img-key');
             const file = e.target.files[0];
             if (file && ex.questions[idx]) {
-              const base64 = await compressImageToBase64(file, 280);
+              const base64 = await compressImageToBase64(file, 400);
               if (!ex.questions[idx].opsi_gambar) ex.questions[idx].opsi_gambar = {};
               ex.questions[idx].opsi_gambar[optKey] = base64;
               showToast(`Gambar opsi ${optKey} berhasil disisipkan!`);
