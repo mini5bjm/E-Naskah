@@ -546,7 +546,7 @@
       loginTab: 'guru', // 'guru' | 'admin'
       activeMenu: 'dashboard', // 'dashboard' | 'editor' | 'preview' | 'bank' | 'guru' | 'settings'
       settingsTab: 'kop', // 'kop' | 'firebase' | 'backup'
-      settingsMenuOpen: true,
+      settingsMenuOpen: false,
       kop: { ...DEFAULT_KOP },
       users: [],
       exams: [],
@@ -2530,7 +2530,7 @@ KUNCI JAWABAN
               ${menus.map(m => {
         const active = state.activeMenu === m.id;
         if (m.id === 'settings') {
-          const subOpen = state.settingsMenuOpen || active;
+          const subOpen = active && state.settingsMenuOpen;
           const subItems = [
             { id: 'kop', label: 'Kop Soal', icon: 'building-2' },
             { id: 'firebase', label: 'Firebase', icon: 'database' },
@@ -3623,16 +3623,6 @@ KUNCI JAWABAN
               <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
                 <i data-lucide="user-plus" class="w-5 h-5 text-emerald-600"></i> Tambah Akun Guru Baru
               </h2>
-              <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-full">
-                <label class="cursor-pointer">
-                  <input type="radio" name="new-guru-jenis" value="guru_mapel" checked class="peer hidden" />
-                  <span class="block px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-600 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:shadow-sm transition">Guru Mapel</span>
-                </label>
-                <label class="cursor-pointer">
-                  <input type="radio" name="new-guru-jenis" value="wali_kelas" class="peer hidden" />
-                  <span class="block px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-600 peer-checked:bg-amber-500 peer-checked:text-white peer-checked:shadow-sm transition">Wali Kelas</span>
-                </label>
-              </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -3675,9 +3665,9 @@ KUNCI JAWABAN
                 <button type="button" id="btn-new-mapel-reset" class="text-[11px] font-bold text-slate-500 hover:text-rose-600">Kosongkan Pilihan</button>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1">
-                ${ALL_MAPEL_LIST.map((m, i) => `
+                ${ALL_MAPEL_LIST.map(m => `
                   <label class="flex items-center gap-2 p-2 rounded-xl bg-white border border-slate-200 hover:border-blue-400 cursor-pointer text-xs font-medium text-slate-700">
-                    <input type="checkbox" name="new-guru-mapel" value="${escapeHtml(m)}" ${i === 0 ? 'checked' : ''} class="rounded text-blue-600 focus:ring-blue-500" />
+                    <input type="checkbox" name="new-guru-mapel" value="${escapeHtml(m)}" class="rounded text-blue-600 focus:ring-blue-500" />
                     <span class="truncate">${escapeHtml(m)}</span>
                   </label>
                 `).join('')}
@@ -3933,15 +3923,8 @@ KUNCI JAWABAN
                 </div>
                 <h2 class="text-lg font-extrabold text-slate-900">Restore Data dari Backup</h2>
                 <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                  Pulihkan data naskah soal, akun guru, dan kop surat dari file backup <strong>.json</strong> yang pernah diunduh sebelumnya.
+                  Pulihkan dan timpa langsung data naskah soal, akun guru, serta kop surat dengan isi file backup <strong>.json</strong> yang dipilih.
                 </p>
-                <div class="mt-4 space-y-2">
-                  <label class="block text-xs font-semibold text-slate-600">Mode Pemulihan:</label>
-                  <select id="restore-mode-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50">
-                    <option value="merge">Gabungkan (Tambahkan data baru tanpa menghapus yang ada)</option>
-                    <option value="replace">Timpa Semua Data (Ganti dengan isi file backup)</option>
-                  </select>
-                </div>
               </div>
               <label class="w-full py-3 px-5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-2 cursor-pointer transition">
                 <i data-lucide="folder-up" class="w-4 h-4"></i>
@@ -4142,6 +4125,7 @@ KUNCI JAWABAN
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.activeMenu = btn.getAttribute('data-nav');
+          state.settingsMenuOpen = false;
           renderApp();
         });
       });
@@ -4501,7 +4485,7 @@ KUNCI JAWABAN
           }
           await addGuruToDB({
             nama_guru: document.getElementById('new-guru-nama').value,
-            jenis_guru: document.querySelector('input[name="new-guru-jenis"]:checked')?.value || 'guru_mapel',
+            jenis_guru: (kelasList.length === 1 && mapelList.length > 1) ? 'wali_kelas' : 'guru_mapel',
             mapel_list: mapelList,
             kelas_list: kelasList,
             username: document.getElementById('new-guru-user').value,
@@ -4683,7 +4667,6 @@ KUNCI JAWABAN
         document.getElementById('input-restore-json')?.addEventListener('change', async (e) => {
           const file = e.target.files?.[0];
           if (!file) return;
-          const mode = document.getElementById('restore-mode-select')?.value || 'merge';
           try {
             const text = await file.text();
             const data = JSON.parse(text);
@@ -4697,37 +4680,39 @@ KUNCI JAWABAN
             showActionOverlay({
               stateType: 'loading',
               title: 'Memulihkan Data Backup...',
-              subtitle: `Memproses ${nextExams.length} naskah & ${nextUsers.length} akun guru`
+              subtitle: `Menimpa dengan ${nextExams.length} naskah & ${nextUsers.length} akun guru`
             });
 
             if (data.kop) state.kop = { ...DEFAULT_KOP, ...data.kop };
-            if (mode === 'replace') {
-              state.users = nextUsers;
-              state.exams = nextExams;
-            } else {
-              nextUsers.forEach(u => {
-                if (!state.users.some(exU => exU.id === u.id || exU.username === u.username)) {
-                  state.users.push(u);
-                }
-              });
-              nextExams.forEach(ex => {
-                if (!state.exams.some(cur => cur.id === ex.id)) {
-                  state.exams.push(ex);
-                }
-              });
-            }
+            state.users = nextUsers;
+            state.exams = nextExams;
 
             try {
               localStorage.setItem('enaskah_kop', JSON.stringify(state.kop));
               localStorage.setItem('enaskah_users', JSON.stringify(state.users));
               localStorage.setItem('enaskah_exams', JSON.stringify(state.exams));
+              localStorage.setItem('enaskah_seeded_users', 'true');
+              localStorage.setItem('enaskah_seeded_exams', 'true');
             } catch (err) {}
 
             if (!IS_PREVIEW && db) {
-              const ops = [setDoc(doc(db, 'settings', 'kop_madrasah'), state.kop), setDoc(doc(db, 'settings', 'app_meta'), { seeded_users: true, seeded_exams: true }, { merge: true })];
+              const [existingUsersSnap, existingExamsSnap] = await Promise.all([
+                getDocs(collection(db, 'users')),
+                getDocs(collection(db, 'exams'))
+              ]);
+              const nextUserIds = new Set(state.users.map(u => u.id));
+              const nextExamIds = new Set(state.exams.map(ex => ex.id));
+              const ops = [setDoc(doc(db, 'settings', 'kop_madrasah'), state.kop)];
+              existingUsersSnap.forEach(d => {
+                if (!nextUserIds.has(d.id)) ops.push(deleteDoc(doc(db, 'users', d.id)));
+              });
+              existingExamsSnap.forEach(d => {
+                if (!nextExamIds.has(d.id)) ops.push(deleteDoc(doc(db, 'exams', d.id)));
+              });
               state.users.forEach(u => ops.push(setDoc(doc(db, 'users', u.id), u)));
               state.exams.forEach(ex => ops.push(setDoc(doc(db, 'exams', ex.id), ex)));
               await Promise.all(ops);
+              setDoc(doc(db, 'settings', 'app_meta'), { seeded_users: true, seeded_exams: true }, { merge: true }).catch(() => {});
             }
 
             await hideActionOverlay();
