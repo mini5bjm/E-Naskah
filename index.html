@@ -348,10 +348,10 @@
     };
 
     const JUDUL_UJIAN_OPTIONS = [
-      "ASESMEN SUMATIF AKHIR SEMESTER (ASAS)",
-      "ASESMEN SUMATIF TENGAH SEMESTER (ASTS)",
-      "ASESMEN SUMATIF AKHIR TAHUN (ASAT)",
-      "UJIAN MADRASAH (UM)"
+      "ASESMEN SUMATIF AKHIR SEMESTER",
+      "ASESMEN SUMATIF TENGAH SEMESTER",
+      "ASESMEN SUMATIF AKHIR TAHUN",
+      "UJIAN MADRASAH"
     ];
 
     const MAPEL_GROUPS = [
@@ -395,7 +395,7 @@
     const INITIAL_EXAMS = [
       {
         id: "exam_kelas_1",
-        judul_ujian: "ASESMEN SUMATIF AKHIR SEMESTER (ASAS)",
+        judul_ujian: "ASESMEN SUMATIF AKHIR SEMESTER",
         mapel: "AL QUR'AN HADIS",
         kelas: "I",
         semester: "I",
@@ -436,7 +436,7 @@
       },
       {
         id: "exam_kelas_4",
-        judul_ujian: "ASESMEN SUMATIF AKHIR SEMESTER (ASAS)",
+        judul_ujian: "ASESMEN SUMATIF AKHIR SEMESTER",
         mapel: "AL QUR'AN HADIS",
         kelas: "IV",
         semester: "I",
@@ -1461,7 +1461,7 @@
 
       state.currentExam = {
         id: null,
-        judul_ujian: "ASESMEN SUMATIF AKHIR SEMESTER (ASAS)",
+        judul_ujian: "ASESMEN SUMATIF AKHIR SEMESTER",
         mapel: state.currentUser?.mapel ? state.currentUser.mapel.toUpperCase() : "AL QUR'AN HADIS",
         kelas: kelasPreset,
         semester: "I",
@@ -1939,6 +1939,9 @@
         return '';
       }
       const ex = state.currentExam;
+      if (ex.judul_ujian) {
+        ex.judul_ujian = ex.judul_ujian.replace(/\s*\((ASAS|ASTS|ASAT|UM)\)\s*$/i, '').trim();
+      }
 
       return `
         <div class="max-w-5xl mx-auto p-6 lg:p-10">
@@ -2824,6 +2827,9 @@
       // EDITOR EVENTS
       if (state.activeMenu === 'editor' && state.currentExam) {
         const ex = state.currentExam;
+      if (ex.judul_ujian) {
+        ex.judul_ujian = ex.judul_ujian.replace(/\s*\((ASAS|ASTS|ASAT|UM)\)\s*$/i, '').trim();
+      }
 
         document.getElementById('meta-judul')?.addEventListener('change', e => { ex.judul_ujian = e.target.value; savePersistedUIState(); });
         document.getElementById('meta-mapel')?.addEventListener('change', e => { ex.mapel = e.target.value; savePersistedUIState(); });
