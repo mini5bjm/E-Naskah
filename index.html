@@ -1344,12 +1344,18 @@ KUNCI JAWABAN
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
                 <div class="col-span-2 sm:col-span-2">
                   <label class="block text-[11px] font-semibold text-slate-500 mb-1">Mata Pelajaran</label>
-                  <input type="text" id="up-meta-mapel" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold bg-white" />
+                  ${state.currentUser?.role === 'guru' ? `
+                    <select id="up-meta-mapel" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+                      ${getAllowedMapelsForCurrentUser().map(m => `<option value="${escapeHtml(m.toUpperCase())}">${escapeHtml(m)}</option>`).join('')}
+                    </select>
+                  ` : `
+                    <input type="text" id="up-meta-mapel" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold bg-white" />
+                  `}
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-500 mb-1">Kelas</label>
                   <select id="up-meta-kelas" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold bg-white">
-                    ${['I', 'II', 'III', 'IV', 'V', 'VI'].map(k => `<option value="${k}">Kelas ${k}</option>`).join('')}
+                    ${getAllowedKelasForCurrentUser().map(k => `<option value="${k}">Kelas ${k}</option>`).join('')}
                   </select>
                 </div>
                 <div>
@@ -1485,8 +1491,16 @@ KUNCI JAWABAN
           }
 
           selectedFlags = parsedResult.questions.map(() => true);
-          document.getElementById('up-meta-mapel').value = parsedResult.mapel;
-          document.getElementById('up-meta-kelas').value = parsedResult.kelas;
+          const upMapelEl = document.getElementById('up-meta-mapel');
+          const upKelasEl = document.getElementById('up-meta-kelas');
+          upMapelEl.value = parsedResult.mapel;
+          if (upMapelEl.tagName === 'SELECT' && upMapelEl.selectedIndex === -1 && upMapelEl.options.length) {
+            upMapelEl.selectedIndex = 0;
+          }
+          upKelasEl.value = parsedResult.kelas;
+          if (upKelasEl.tagName === 'SELECT' && upKelasEl.selectedIndex === -1 && upKelasEl.options.length) {
+            upKelasEl.selectedIndex = 0;
+          }
           document.getElementById('up-meta-semester').value = parsedResult.semester;
 
           previewSec.classList.remove('hidden');
@@ -1600,11 +1614,46 @@ KUNCI JAWABAN
       return '';
     }
 
-    function renderMapelSelectOptions(selectedVal = '', uppercaseValue = false) {
+    function getAllowedMapelsForCurrentUser() {
+      if (state.currentUser?.role === 'guru') {
+        const list = getGuruMapelList(state.currentUser);
+        if (list.length) return list;
+      }
+      return ALL_MAPEL_LIST;
+    }
+
+    function getAllowedKelasForCurrentUser() {
+      if (state.currentUser?.role === 'guru') {
+        const list = getGuruKelasList(state.currentUser);
+        if (list.length) return list;
+      }
+      return ['I', 'II', 'III', 'IV', 'V', 'VI'];
+    }
+
+    function getVisibleExamsForCurrentUser() {
+      if (state.currentUser?.role !== 'guru') return state.exams;
+      const allowedM = getAllowedMapelsForCurrentUser().map(m => m.toUpperCase());
+      const allowedK = getAllowedKelasForCurrentUser();
+      return state.exams.filter(ex => {
+        if (ex.pembuat_id && ex.pembuat_id === state.currentUser.id) return true;
+        const mOk = allowedM.includes((ex.mapel || '').toUpperCase().trim());
+        const kOk = allowedK.includes(ex.kelas);
+        return mOk && kOk;
+      });
+    }
+
+    function renderMapelSelectOptions(selectedVal = '', uppercaseValue = false, filterToUser = false) {
+      const allowedUpper = filterToUser
+        ? getAllowedMapelsForCurrentUser().map(m => m.toUpperCase())
+        : null;
       const normalized = (selectedVal || '').trim().toUpperCase().replace(/^AL-QUR'AN/, "AL QUR'AN");
       let matched = false;
       const groupsHtml = MAPEL_GROUPS.map(group => {
-        const opts = group.items.map(item => {
+        const items = allowedUpper
+          ? group.items.filter(item => allowedUpper.includes(item.toUpperCase()))
+          : group.items;
+        if (!items.length) return '';
+        const opts = items.map(item => {
           const val = uppercaseValue ? item.toUpperCase() : item;
           const isSel = normalized && normalized === item.toUpperCase();
           if (isSel) matched = true;
@@ -1613,7 +1662,7 @@ KUNCI JAWABAN
         return `<optgroup label="${escapeHtml(group.label)}">${opts}</optgroup>`;
       }).join('');
 
-      const fallback = selectedVal && !matched
+      const fallback = (!filterToUser && selectedVal && !matched)
         ? `<option value="${escapeHtml(selectedVal)}" selected>${escapeHtml(selectedVal)}</option>`
         : '';
 
@@ -2694,8 +2743,10 @@ KUNCI JAWABAN
     // RENDER: MENU 1 - DASHBOARD (PABNA MODEL SCHOOL INSPIRED)
     // ==========================================
     function renderDashboardView() {
-      const totalSoal = state.exams.reduce((acc, ex) => acc + (ex.questions?.length || 0), 0);
-      const recentExams = state.exams.slice(0, 4);
+      const visibleExams = getVisibleExamsForCurrentUser();
+      const allowedKelas = getAllowedKelasForCurrentUser();
+      const totalSoal = visibleExams.reduce((acc, ex) => acc + (ex.questions?.length || 0), 0);
+      const recentExams = visibleExams.slice(0, 4);
 
       return `
         <!-- Top Hero Gradient Banner -->
@@ -2729,7 +2780,7 @@ KUNCI JAWABAN
         <div class="max-w-6xl mx-auto px-6 lg:px-10">
           <!-- 4 FLOATING GLASSMORPHISM FEATURE CARDS -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 -mt-12 relative z-20">
-            <button data-preset="I" class="preset-card group text-left bg-white/95 backdrop-blur-md border border-white rounded-2xl p-5 shadow-glass hover:-translate-y-1 transition-all duration-200">
+            ${allowedKelas.includes('I') ? `<button data-preset="I" class="preset-card group text-left bg-white/95 backdrop-blur-md border border-white rounded-2xl p-5 shadow-glass hover:-translate-y-1 transition-all duration-200">
               <div class="flex items-start justify-between mb-3">
                 <div class="w-11 h-11 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-600/20">
                   <i data-lucide="book-open" class="w-5 h-5"></i>
@@ -2740,7 +2791,8 @@ KUNCI JAWABAN
               <p class="text-xs text-slate-500 mt-1 leading-relaxed">Pilihan Ganda 2 Opsi (A, B) dengan tata letak 1 kolom besar.</p>
             </button>
 
-            <button data-preset="II" class="preset-card group text-left bg-white/95 backdrop-blur-md border border-white rounded-2xl p-5 shadow-glass hover:-translate-y-1 transition-all duration-200">
+            ` : ''}
+            ${(allowedKelas.includes('II') || allowedKelas.includes('III')) ? `<button data-preset="${allowedKelas.includes('II') ? 'II' : 'III'}" class="preset-card group text-left bg-white/95 backdrop-blur-md border border-white rounded-2xl p-5 shadow-glass hover:-translate-y-1 transition-all duration-200">
               <div class="flex items-start justify-between mb-3">
                 <div class="w-11 h-11 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/20">
                   <i data-lucide="layers" class="w-5 h-5"></i>
@@ -2751,7 +2803,8 @@ KUNCI JAWABAN
               <p class="text-xs text-slate-500 mt-1 leading-relaxed">Pilihan Ganda 3 Opsi (A, B, C) + Isian Singkat otomatis.</p>
             </button>
 
-            <button data-preset="IV" class="preset-card group text-left bg-white/95 backdrop-blur-md border border-white rounded-2xl p-5 shadow-glass hover:-translate-y-1 transition-all duration-200">
+            ` : ''}
+            ${(allowedKelas.includes('IV') || allowedKelas.includes('V') || allowedKelas.includes('VI')) ? `<button data-preset="${allowedKelas.includes('IV') ? 'IV' : (allowedKelas.includes('V') ? 'V' : 'VI')}" class="preset-card group text-left bg-white/95 backdrop-blur-md border border-white rounded-2xl p-5 shadow-glass hover:-translate-y-1 transition-all duration-200">
               <div class="flex items-start justify-between mb-3">
                 <div class="w-11 h-11 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-md shadow-amber-500/20">
                   <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
@@ -2785,7 +2838,8 @@ KUNCI JAWABAN
                     <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">FORMAT BLANKO SESUAI KURIKULUM</span>
                     <h2 class="text-xl font-bold text-slate-900">Jelajahi Template <span class="text-blue-600">Jenjang Kelas</span></h2>
                   </div>
-                  <button data-nav="bank" class="nav-btn text-xs font-bold text-blue-600 hover:underline flex items-center gap-1">
+                  ` : ''}
+            <button data-nav="bank" class="nav-btn text-xs font-bold text-blue-600 hover:underline flex items-center gap-1">
                     Semua Bank Soal <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                   </button>
                 </div>
@@ -2921,7 +2975,17 @@ KUNCI JAWABAN
     // ==========================================
     function renderEditorView() {
       if (!state.currentExam) {
-        state.currentExam = buildDefaultExam("IV");
+        state.currentExam = buildDefaultExam();
+      }
+      if (state.currentUser?.role === 'guru' && !state.currentExam.id) {
+        const allowedM = getAllowedMapelsForCurrentUser().map(m => m.toUpperCase());
+        const allowedK = getAllowedKelasForCurrentUser();
+        if (allowedM.length && !allowedM.includes((state.currentExam.mapel || '').toUpperCase())) {
+          state.currentExam.mapel = allowedM[0];
+        }
+        if (allowedK.length && !allowedK.includes(state.currentExam.kelas)) {
+          state.currentExam.kelas = allowedK[0];
+        }
       }
       const ex = state.currentExam;
       if (ex.judul_ujian) {
@@ -2968,14 +3032,14 @@ KUNCI JAWABAN
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Mata Pelajaran</label>
                 <select id="meta-mapel" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-blue-600 bg-white">
-                  ${renderMapelSelectOptions(ex.mapel, true)}
+                  ${renderMapelSelectOptions(ex.mapel, true, true)}
                 </select>
               </div>
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas</label>
                   <select id="meta-kelas" class="w-full px-3 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-blue-600">
-                    ${['I', 'II', 'III', 'IV', 'V', 'VI'].map(k => `<option value="${k}" ${ex.kelas === k ? 'selected' : ''}>Kelas ${k}</option>`).join('')}
+                    ${getAllowedKelasForCurrentUser().map(k => `<option value="${k}" ${ex.kelas === k ? 'selected' : ''}>Kelas ${k}</option>`).join('')}
                   </select>
                 </div>
                 <div>
@@ -3628,9 +3692,14 @@ KUNCI JAWABAN
     // RENDER: MENU 4 - BANK SOAL & ARSIP
     // ==========================================
     function renderBankView() {
+      const visibleExams = getVisibleExamsForCurrentUser();
+      const allowedKelas = getAllowedKelasForCurrentUser();
+      if (state.filterKelas !== 'ALL' && !allowedKelas.includes(state.filterKelas)) {
+        state.filterKelas = 'ALL';
+      }
       const filtered = state.filterKelas === 'ALL'
-        ? state.exams
-        : state.exams.filter(e => e.kelas === state.filterKelas);
+        ? visibleExams
+        : visibleExams.filter(e => e.kelas === state.filterKelas);
 
       return `
         <div class="max-w-6xl mx-auto p-6 lg:p-10">
@@ -3653,7 +3722,7 @@ KUNCI JAWABAN
 
           <!-- Filter Kelas Pills -->
           <div class="flex flex-wrap items-center gap-2 mb-6">
-            ${['ALL', 'I', 'II', 'III', 'IV', 'V', 'VI'].map(k => `
+            ${['ALL', ...allowedKelas].map(k => `
               <button data-filter-kelas="${k}" class="filter-kelas-btn px-4 py-2 rounded-full text-xs font-bold transition ${state.filterKelas === k ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}">
                 ${k === 'ALL' ? 'Semua Kelas' : 'Kelas ' + k}
               </button>
