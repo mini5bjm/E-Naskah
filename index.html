@@ -104,18 +104,42 @@
       background: #94A3B8;
     }
 
-    /* Print Paper Preview Styling */
+    /* Print Paper Preview Styling (A4 Portrait 210mm x 297mm) */
     .exam-sheet {
+      position: relative;
       background: #FFFFFF;
       width: 210mm;
       min-height: 297mm;
-      padding: 12mm 15mm;
+      padding: 10mm 12mm;
       margin: 0 auto;
       box-shadow: 0 20px 40px rgba(15, 23, 42, 0.12);
       color: #000000;
       font-family: 'Times New Roman', Times, serif;
       font-size: 11.5pt;
       line-height: 1.4;
+    }
+
+    .a4-page-guide {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 2px dashed #3B82F6;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .a4-page-guide span {
+      position: absolute;
+      right: 8px;
+      top: -11px;
+      background: #EFF6FF;
+      color: #1D4ED8;
+      border: 1px solid #BFDBFE;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 8px;
+      border-radius: 9999px;
     }
 
     .exam-columns-2 {
@@ -3198,7 +3222,7 @@ KUNCI JAWABAN
           <!-- Control Toolbar (Sembunyi saat Print) -->
           <div class="bg-white rounded-3xl p-4 lg:p-5 border border-slate-200/80 shadow-sm mb-6 flex flex-wrap items-center justify-between gap-4 no-print">
             <div class="flex items-center gap-3">
-              <button data-nav="editor" class="nav-btn px-4 py-2 rounded-full border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+              <button id="btn-back-to-editor" type="button" class="px-4 py-2 rounded-full border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
                 <span>Kembali ke Editor</span>
               </button>
@@ -3208,11 +3232,15 @@ KUNCI JAWABAN
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
+              <span id="preview-page-count-badge" class="px-3.5 py-2 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                <span>A4 Portrait • 1 Halaman</span>
+              </span>
               <button id="toggle-answer-key" class="px-4 py-2 rounded-full border ${state.showAnswerKey ? 'bg-amber-50 border-amber-400 text-amber-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'} text-xs font-bold flex items-center gap-1.5 transition">
                 <i data-lucide="key" class="w-3.5 h-3.5"></i>
                 <span>${state.showAnswerKey ? 'Sembunyikan Kunci' : 'Tampilkan Kunci Jawaban'}</span>
               </button>
-              <button onclick="window.print()" class="px-6 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-600/20 flex items-center gap-2 transition">
+              <button type="button" id="btn-print-exam" class="px-6 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-600/20 flex items-center gap-2 transition">
                 <i data-lucide="printer" class="w-4 h-4"></i>
                 <span>Cetak / Simpan PDF</span>
               </button>
@@ -4502,6 +4530,100 @@ KUNCI JAWABAN
         document.getElementById('toggle-answer-key')?.addEventListener('click', () => {
           state.showAnswerKey = !state.showAnswerKey;
           renderApp();
+        });
+
+        function formatPrintFilename(exam) {
+          if (!exam) return 'E-Naskah Madrasah';
+          const jUpper = (exam.judul_ujian || '').toUpperCase();
+          let jCode = 'ASAS';
+          if (jUpper.includes('TENGAH')) jCode = 'ASTS';
+          else if (jUpper.includes('AKHIR TAHUN')) jCode = 'ASAT';
+          else if (jUpper.includes('UJIAN MADRASAH')) jCode = 'UM';
+          else if (jUpper.includes('AKHIR SEMESTER')) jCode = 'ASAS';
+          else if (jUpper) jCode = jUpper;
+
+          const mUpper = (exam.mapel || '').toUpperCase().trim();
+          const mapelAlias = {
+            "BAHASA INDONESIA": "BIND",
+            "BAHASA INGGRIS": "BING",
+            "BAHASA ARAB": "BARAB",
+            "MATEMATIKA": "MTK",
+            "PENDIDIKAN PANCASILA": "PPKN",
+            "AL QUR'AN HADIS": "QH",
+            "AKIDAH AKHLAK": "AA",
+            "FIKIH": "FIKIH",
+            "SKI": "SKI",
+            "ILMU PENGETAHUAN ALAM DAN SOSIAL": "IPAS",
+            "IPAS": "IPAS",
+            "PJOK": "PJOK",
+            "SENI RUPA": "SENI RUPA",
+            "BACA TULIS AL QUR'AN": "BTQ"
+          };
+          const mCode = mapelAlias[mUpper] || mUpper || 'MAPEL';
+          const kelasStr = `KELAS ${exam.kelas || 'IV'}`;
+          const tpStr = `TP. ${(exam.tahun_pelajaran || '2026/2027').replace(/\//g, '-')}`;
+          const semNum = exam.semester === 'II' ? '2' : '1';
+          return `${jCode} ${mCode} ${kelasStr} ${tpStr} SEMESTER ${semNum}`;
+        }
+
+        const originalTitle = document.title;
+        const applyPrintTitle = () => {
+          document.title = formatPrintFilename(state.currentExam);
+        };
+        const restorePrintTitle = () => {
+          document.title = originalTitle;
+        };
+        window.onbeforeprint = applyPrintTitle;
+        window.onafterprint = restorePrintTitle;
+
+        document.getElementById('btn-back-to-editor')?.addEventListener('click', () => {
+          state.activeMenu = 'editor';
+          renderApp();
+        });
+
+        function updateA4PreviewPageIndicators() {
+          const sheet = document.getElementById('printable-area');
+          const badge = document.getElementById('preview-page-count-badge');
+          if (!sheet || !badge) return;
+
+          sheet.querySelectorAll('.a4-page-guide').forEach(el => el.remove());
+
+          // Ukur tinggi 297mm (A4 Portrait) dalam pixel secara akurat
+          const ruler = document.createElement('div');
+          ruler.style.cssText = 'position:absolute;visibility:hidden;height:297mm;width:1px;top:0;left:0;';
+          document.body.appendChild(ruler);
+          const a4HeightPx = ruler.getBoundingClientRect().height || 1122.5;
+          ruler.remove();
+
+          // Ukur tinggi konten nyata tanpa terpengaruh min-height 297mm
+          const prevMinH = sheet.style.minHeight;
+          sheet.style.minHeight = '0px';
+          const contentHeight = sheet.scrollHeight;
+          sheet.style.minHeight = prevMinH;
+
+          const printablePerPage = a4HeightPx * (277 / 297);
+          const totalPages = Math.max(1, Math.ceil((contentHeight - 6) / printablePerPage));
+          badge.innerHTML = `<i data-lucide="file-text" class="w-3.5 h-3.5"></i><span>A4 Portrait • ${totalPages} Halaman</span>`;
+          if (window.lucide) lucide.createIcons();
+
+          for (let p = 1; p < totalPages; p++) {
+            const guide = document.createElement('div');
+            guide.className = 'a4-page-guide no-print';
+            guide.style.top = Math.round(p * a4HeightPx) + 'px';
+            guide.innerHTML = `<span>Batas Halaman ${p} / Halaman ${p + 1} (A4 Portrait)</span>`;
+            sheet.appendChild(guide);
+          }
+        }
+
+        requestAnimationFrame(() => {
+          updateA4PreviewPageIndicators();
+          setTimeout(updateA4PreviewPageIndicators, 350);
+        });
+
+        document.getElementById('btn-print-exam')?.addEventListener('click', () => {
+          applyPrintTitle();
+          window.print();
+          setTimeout(restorePrintTitle, 1000);
         });
 
         document.getElementById('preview-exam-selector')?.addEventListener('change', (e) => {
