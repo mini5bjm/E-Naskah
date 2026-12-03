@@ -2323,9 +2323,11 @@
                 
                 <!-- BAGIAN PILIHAN GANDA -->
                 ${numberedPG.length > 0 ? `
-                  <div style="font-weight: bold; margin-bottom: 6px; display: flex; gap: 6px;">
-                    ${getSectionPrefix('PG')}
-                    <span>Berilah tanda silang (x) pada salah satu huruf ${opsiLabel} yang kamu anggap benar!</span>
+                  <div id="pg-instruction-heading" style="column-span: all; -webkit-column-span: all; font-weight: bold; margin-bottom: 6px;">
+                    <div style="display: flex; gap: 6px;">
+                      ${getSectionPrefix('PG')}
+                      <span>Berilah tanda silang (x) pada salah satu huruf ${opsiLabel} yang kamu anggap benar!</span>
+                    </div>
                   </div>
                   ${numberedPG.map(q => {
         const opts = ['A', 'B', 'C', 'D'].slice(0, q.opsi_jumlah || 4);
@@ -2384,9 +2386,11 @@
 
                 <!-- BAGIAN BENAR / SALAH -->
                 ${numberedBS.length > 0 ? `
-                  <div style="font-weight: bold; margin-top: 10px; margin-bottom: 6px; display: flex; gap: 6px; break-after: avoid;">
-                    ${getSectionPrefix('BS')}
-                    <span>Berilah tanda silang (x) pada huruf B jika pernyataan benar atau S jika pernyataan salah!</span>
+                  <div style="column-span: all; -webkit-column-span: all; font-weight: bold; margin-top: 10px; margin-bottom: 6px; break-after: avoid;">
+                    <div style="display: flex; gap: 6px;">
+                      ${getSectionPrefix('BS')}
+                      <span>Berilah tanda silang (x) pada huruf B jika pernyataan benar atau S jika pernyataan salah!</span>
+                    </div>
                   </div>
                   ${numberedBS.map(q => {
         const ans = (q.kunci_jawaban || '').toLowerCase();
