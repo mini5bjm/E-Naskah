@@ -3138,11 +3138,23 @@ KUNCI JAWABAN
                 ${q.bagian === 'PG' ? `
                   <div class="grid grid-cols-1 sm:grid-cols-2 ${(q.opsi_jumlah || 4) >= 3 ? 'sm:grid-flow-col sm:grid-rows-2' : ''} gap-3 mb-4">
                     ${['A', 'B', 'C', 'D'].slice(0, q.opsi_jumlah || 4).map(opt => `
-                      <div class="flex items-center gap-2">
-                        <span class="w-7 h-7 rounded-full ${q.kunci_jawaban === opt ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'} font-bold text-xs flex items-center justify-center shrink-0">
-                          ${opt}
-                        </span>
-                        <input type="text" data-q-opt="${opt}" data-idx="${index}" value="${escapeHtml(q.opsi?.[opt] || '')}" placeholder="Jawaban opsi ${opt} (bisa Arab/Latin)" class="q-opt-input w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600" />
+                      <div class="space-y-1.5">
+                        <div class="flex items-center gap-2">
+                          <span class="w-7 h-7 rounded-full ${q.kunci_jawaban === opt ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'} font-bold text-xs flex items-center justify-center shrink-0">
+                            ${opt}
+                          </span>
+                          <input type="text" data-q-opt="${opt}" data-idx="${index}" value="${escapeHtml(q.opsi?.[opt] || '')}" placeholder="Jawaban opsi ${opt} (teks/opsional jika gambar)" class="q-opt-input w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600" />
+                          <label class="cursor-pointer p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 shrink-0 transition" title="Upload gambar untuk opsi ${opt}">
+                            <i data-lucide="image-plus" class="w-4 h-4"></i>
+                            <input type="file" accept="image/*" data-opt-img-idx="${index}" data-opt-img-key="${opt}" class="hidden" />
+                          </label>
+                        </div>
+                        ${q.opsi_gambar?.[opt] ? `
+                          <div class="ml-9 p-2 rounded-xl bg-slate-50 border border-slate-200 inline-flex items-center gap-2">
+                            <img src="${q.opsi_gambar[opt]}" alt="Gambar Opsi ${opt}" class="h-14 w-auto max-w-[120px] rounded-lg object-contain bg-white border border-slate-200" />
+                            <button type="button" data-remove-opt-img-idx="${index}" data-remove-opt-img-key="${opt}" class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold hover:bg-rose-200 transition">Hapus</button>
+                          </div>
+                        ` : ''}
                       </div>
                     `).join('')}
                   </div>
@@ -3385,11 +3397,14 @@ KUNCI JAWABAN
         const opts = ['A', 'B', 'C', 'D'].slice(0, q.opsi_jumlah || 4);
         const maxOptLen = Math.max(...opts.map(k => (q.opsi?.[k] || '').trim().length));
         const hasArabicOpt = opts.some(k => /[\u0600-\u06FF]/.test(q.opsi?.[k] || ''));
+        const hasImgOpt = opts.some(k => Boolean(q.opsi_gambar?.[k]));
 
         // Tentukan mode susunan opsi: 'vertical' | 'grid2' | 'horizontal'
         let layoutMode = q.opsi_layout || 'auto';
         if (layoutMode === 'auto') {
-          if (!hasArabicOpt && maxOptLen <= 12 && opts.length <= 3) {
+          if (hasImgOpt) {
+            layoutMode = opts.length === 3 ? 'horizontal' : 'grid2';
+          } else if (!hasArabicOpt && maxOptLen <= 12 && opts.length <= 3) {
             layoutMode = 'horizontal';
           } else if (maxOptLen <= 22 && opts.length === 4) {
             layoutMode = 'grid2';
@@ -3423,12 +3438,19 @@ KUNCI JAWABAN
                               </div>
                             ` : ''}
                             <div style="margin-top: 4px; ${optGridStyle}">
-                              ${opts.map(opt => `
+                              ${opts.map(opt => {
+                                const optText = (q.opsi?.[opt] || '').trim();
+                                const optImg = q.opsi_gambar?.[opt];
+                                return `
                                 <div style="display: flex; align-items: flex-start; gap: 5px; min-width: 0;">
                                   <span style="flex-shrink: 0; font-weight: ${state.showAnswerKey && q.kunci_jawaban === opt ? 'bold' : 'normal'}; text-decoration: ${state.showAnswerKey && q.kunci_jawaban === opt ? 'underline' : 'none'};">${opt}.</span>
-                                  <span style="word-break: break-word;">${formatMixedText(q.opsi?.[opt] || '')}</span>
+                                  <div style="word-break: break-word; min-width: 0;">
+                                    ${optText ? `<div>${formatMixedText(optText)}</div>` : ''}
+                                    ${optImg ? `<img src="${optImg}" style="max-height: 70px; max-width: 100%; object-fit: contain; display: block; margin-top: ${optText ? '3px' : '0'}; border: 0.5pt solid #cbd5e1; padding: 2px; background: #fff;" />` : ''}
+                                  </div>
                                 </div>
-                              `).join('')}
+                              `;
+                              }).join('')}
                             </div>
                           </div>
                         </div>
@@ -4509,6 +4531,33 @@ KUNCI JAWABAN
             const idx = parseInt(btn.getAttribute('data-remove-stim-img'));
             ex.questions[idx].stimulus_gambar = null;
             renderApp();
+          });
+        });
+
+        // Image Upload & Remove on Options A, B, C, D
+        document.querySelectorAll('input[data-opt-img-idx]').forEach(input => {
+          input.addEventListener('change', async (e) => {
+            const idx = parseInt(input.getAttribute('data-opt-img-idx'), 10);
+            const optKey = input.getAttribute('data-opt-img-key');
+            const file = e.target.files[0];
+            if (file && ex.questions[idx]) {
+              const base64 = await compressImageToBase64(file, 280);
+              if (!ex.questions[idx].opsi_gambar) ex.questions[idx].opsi_gambar = {};
+              ex.questions[idx].opsi_gambar[optKey] = base64;
+              showToast(`Gambar opsi ${optKey} berhasil disisipkan!`);
+              renderApp();
+            }
+          });
+        });
+
+        document.querySelectorAll('[data-remove-opt-img-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.getAttribute('data-remove-opt-img-idx'), 10);
+            const optKey = btn.getAttribute('data-remove-opt-img-key');
+            if (ex.questions[idx]?.opsi_gambar) {
+              ex.questions[idx].opsi_gambar[optKey] = null;
+              renderApp();
+            }
           });
         });
 
