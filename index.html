@@ -4246,20 +4246,9 @@ KUNCI JAWABAN
               <span class="text-xs font-bold uppercase tracking-wider text-blue-600">ARSIP DIGITAL MADRASAH</span>
               <h1 class="text-2xl font-extrabold text-slate-900">Bank Soal <span class="text-blue-600">& Naskah Ujian</span></h1>
             </div>
-            ${state.currentUser?.role !== 'admin' ? `
-              <div class="flex flex-wrap items-center gap-2.5">
-                <button id="bank-upload-exam" class="px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 transition">
-                  <i data-lucide="file-up" class="w-4 h-4"></i>
-                  <span>Upload PDF / Word</span>
-                </button>
-                <button id="bank-new-exam" class="px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 transition">
-                  <i data-lucide="plus" class="w-4 h-4"></i>
-                  <span>Buat Naskah Baru</span>
-                </button>
-              </div>
-            ` : `
+            ${state.currentUser?.role === 'admin' ? `
               <span class="px-4 py-2 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200">Mode Admin: Lihat &amp; Unduh Bank Soal</span>
-            `}
+            ` : ''}
           </div>
 
           <!-- Filter Kelas Pills -->
@@ -5197,9 +5186,7 @@ KUNCI JAWABAN
 
       // Dashboard Presets & Actions
       document.getElementById('hero-new-exam')?.addEventListener('click', () => startNewExam("IV"));
-      document.getElementById('bank-new-exam')?.addEventListener('click', () => startNewExam("IV"));
       document.getElementById('hero-upload-exam')?.addEventListener('click', showUploadExamModal);
-      document.getElementById('bank-upload-exam')?.addEventListener('click', showUploadExamModal);
       document.getElementById('btn-upload-exam')?.addEventListener('click', showUploadExamModal);
       document.getElementById('btn-create-first')?.addEventListener('click', () => startNewExam("IV"));
 
