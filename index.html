@@ -3914,6 +3914,12 @@ KUNCI JAWABAN
                 <i data-lucide="shuffle" class="w-4 h-4"></i>
                 <span>Acak Soal &amp; Opsi PG</span>
               </button>
+              ${(ex.questions || []).some(q => q.bagian !== 'MENJODOHKAN' && (q.kunci_jawaban || '').trim() !== '') ? `
+                <button type="button" id="btn-clear-all-keys" class="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 border border-slate-200 hover:border-rose-200 text-xs font-bold flex items-center gap-1.5 transition" title="Kosongkan semua tanda kunci jawaban PG, Benar-Salah, Isian &amp; Uraian">
+                  <i data-lucide="eraser" class="w-4 h-4"></i>
+                  <span>Hapus Semua Kunci</span>
+                </button>
+              ` : ''}
             </div>
           </div>
 
@@ -4052,25 +4058,35 @@ KUNCI JAWABAN
                       </div>
                     `).join('')}
                   </div>
-                  <div class="flex items-center gap-3 pt-2">
+                  <div class="flex flex-wrap items-center gap-3 pt-2">
                     <span class="text-xs font-bold text-slate-600">Kunci Jawaban Benar:</span>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                       ${['A', 'B', 'C', 'D'].slice(0, q.opsi_jumlah || 4).map(opt => `
                         <button type="button" data-set-key="${opt}" data-idx="${index}" class="set-key-btn px-3.5 py-1 rounded-full text-xs font-bold transition ${q.kunci_jawaban === opt ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
                           ${opt}
                         </button>
                       `).join('')}
+                      ${q.kunci_jawaban ? `
+                        <button type="button" data-set-key="" data-idx="${index}" class="set-key-btn px-3 py-1 rounded-full text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition">
+                          &times; Tanpa Kunci
+                        </button>
+                      ` : ''}
                     </div>
                   </div>
                 ` : q.bagian === 'BS' ? `
                   <div class="flex flex-wrap items-center gap-3 pt-1">
                     <span class="text-xs font-bold text-slate-600">Kunci Jawaban Pernyataan:</span>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                       ${['Benar', 'Salah'].map(val => `
                         <button type="button" data-set-key="${val}" data-idx="${index}" class="set-key-btn px-4 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 ${q.kunci_jawaban === val ? (val === 'Benar' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-rose-600 text-white shadow-sm') : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
                           <span>${val === 'Benar' ? 'B — Benar' : 'S — Salah'}</span>
                         </button>
                       `).join('')}
+                      ${q.kunci_jawaban ? `
+                        <button type="button" data-set-key="" data-idx="${index}" class="set-key-btn px-3 py-1 rounded-full text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition">
+                          &times; Tanpa Kunci
+                        </button>
+                      ` : ''}
                     </div>
                   </div>
                 ` : q.bagian === 'MENJODOHKAN' ? `
@@ -6095,9 +6111,9 @@ KUNCI JAWABAN
               if (q.bagian === 'PG') {
                 q.opsi_jumlah = q.opsi_jumlah || opsiDefault;
                 q.opsi = q.opsi || { A: "", B: "", C: "", D: "" };
-                if (!['A', 'B', 'C', 'D'].includes(q.kunci_jawaban)) q.kunci_jawaban = 'A';
+                if (q.kunci_jawaban && !['A', 'B', 'C', 'D'].includes(q.kunci_jawaban)) q.kunci_jawaban = '';
               } else if (q.bagian === 'BS') {
-                if (!['Benar', 'Salah'].includes(q.kunci_jawaban)) q.kunci_jawaban = 'Benar';
+                if (q.kunci_jawaban && !['Benar', 'Salah'].includes(q.kunci_jawaban)) q.kunci_jawaban = '';
               } else if (q.bagian === 'MENJODOHKAN') {
                 q.pasangan = q.pasangan || '';
               }
@@ -6123,14 +6139,31 @@ KUNCI JAWABAN
           });
         });
 
-        // Answer Key Toggle
+        // Answer Key Toggle (klik lagi opsi aktif atau klik "Tanpa Kunci" untuk menghapus)
         document.querySelectorAll('.set-key-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             const idx = parseInt(btn.getAttribute('data-idx'));
-            const key = btn.getAttribute('data-set-key');
-            ex.questions[idx].kunci_jawaban = key;
+            const key = btn.getAttribute('data-set-key') || '';
+            ex.questions[idx].kunci_jawaban = (key && ex.questions[idx].kunci_jawaban === key) ? '' : key;
+            savePersistedUIState();
             renderApp();
           });
+        });
+
+        // Clear all answer keys in current exam (except Menjodohkan pairs)
+        document.getElementById('btn-clear-all-keys')?.addEventListener('click', () => {
+          showConfirmModal(
+            "Hapus Semua Tanda Kunci?",
+            "Semua kunci jawaban yang ditandai hijau di naskah ini akan dikosongkan. Pasangan soal Menjodohkan tetap dipertahankan.",
+            () => {
+              (ex.questions || []).forEach(q => {
+                if (q.bagian !== 'MENJODOHKAN') q.kunci_jawaban = '';
+              });
+              savePersistedUIState();
+              renderApp();
+              showToast("Semua tanda kunci jawaban berhasil dikosongkan.");
+            }
+          );
         });
 
         // Toggle / Clear / Image Stimulus Pengantar Soal
@@ -6285,7 +6318,7 @@ KUNCI JAWABAN
               opsi_layout: ex.default_opsi_layout || 'auto',
               opsi: { A: "", B: "", C: "", D: "" },
               pasangan: "",
-              kunci_jawaban: type === 'PG' ? "A" : type === 'BS' ? "Benar" : ""
+              kunci_jawaban: ""
             });
             renderApp();
           });
