@@ -1174,13 +1174,8 @@
         let kunci = (currentQ.kunci_jawaban || '').trim();
         let pasangan = '';
 
-        if (bagian === 'PG') {
-          const kUpper = kunci.toUpperCase();
-          kunci = ['A', 'B', 'C', 'D'].includes(kUpper) ? kUpper : 'A';
-        } else if (bagian === 'BS') {
-          if (/^(B|BENAR|TRUE)$/i.test(kunci)) kunci = 'Benar';
-          else if (/^(S|SALAH|FALSE)$/i.test(kunci)) kunci = 'Salah';
-          else kunci = 'Benar';
+        if (bagian === 'PG' || bagian === 'BS') {
+          kunci = '';
         } else if (bagian === 'MENJODOHKAN') {
           const splitMatch = qText.match(/^(.+?)\s*(?:\||=|->|→|\t)\s*(.+)$/);
           if (splitMatch) {
@@ -1282,84 +1277,6 @@
       };
     }
 
-    async function detectAnswerKeysWithGemini(questions, mapel, kelas, apiKey) {
-      const targetQs = questions
-        .map((q, idx) => ({ idx, q }))
-        .filter(({ q }) => !q.kunci_terdeteksi);
-      if (!targetQs.length) return 0;
-
-      const compactList = targetQs.map(({ idx, q }) => ({
-        index: idx,
-        bagian: q.bagian,
-        pertanyaan: q.pertanyaan,
-        ...(q.bagian === 'PG' ? {
-          opsi: ['A', 'B', 'C', 'D'].slice(0, q.opsi_jumlah || 4).reduce((acc, k) => {
-            acc[k] = q.opsi?.[k] || '';
-            return acc;
-          }, {})
-        } : {})
-      }));
-
-      const promptText = `Anda adalah asisten guru madrasah ahli untuk mata pelajaran ${mapel} Kelas ${kelas}.
-Tentukan kunci jawaban yang paling tepat untuk setiap soal berikut.
-Aturan format jawaban:
-- Untuk bagian "PG": isi kunci_jawaban hanya dengan huruf kapital "A", "B", "C", atau "D".
-- Untuk bagian "BS": isi kunci_jawaban hanya dengan "Benar" atau "Salah".
-- Untuk bagian "ISIAN", "URAIAN", atau "MENJODOHKAN": isi kunci_jawaban dengan jawaban singkat dan tepat dalam Bahasa Indonesia/Arab sesuai soal.
-Kembalikan HANYA array JSON valid dengan format: [{"index": 0, "kunci_jawaban": "B"}, ...]
-
-Daftar Soal:
-${JSON.stringify(compactList)}`;
-
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: promptText }] }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.1
-          }
-        })
-      });
-
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody?.error?.message || `HTTP ${res.status}`);
-      }
-
-      const data = await res.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
-      const parsed = JSON.parse(rawText);
-      if (!Array.isArray(parsed)) return 0;
-
-      let updated = 0;
-      parsed.forEach(item => {
-        const q = questions[item.index];
-        if (!q || item.kunci_jawaban == null) return;
-        let val = String(item.kunci_jawaban).trim();
-        if (q.bagian === 'PG') {
-          const letter = val.toUpperCase().replace(/[^A-D]/g, '').charAt(0);
-          if (['A', 'B', 'C', 'D'].includes(letter)) {
-            q.kunci_jawaban = letter;
-            q.kunci_ai = true;
-            updated++;
-          }
-        } else if (q.bagian === 'BS') {
-          q.kunci_jawaban = /salah|false|^s$/i.test(val) ? 'Salah' : 'Benar';
-          q.kunci_ai = true;
-          updated++;
-        } else if (val) {
-          q.kunci_jawaban = val;
-          if (q.bagian === 'MENJODOHKAN') q.pasangan = val;
-          q.kunci_ai = true;
-          updated++;
-        }
-      });
-      return updated;
-    }
-
     function showUploadExamModal() {
       const modal = document.getElementById('modal-container');
       const canAppend = Boolean(state.activeMenu === 'editor' && state.currentExam && state.currentExam.questions?.length);
@@ -1451,29 +1368,6 @@ KUNCI JAWABAN
                     <option value="I">I (Ganjil)</option>
                     <option value="II">II (Genap)</option>
                   </select>
-                </div>
-              </div>
-
-              <!-- Panel AI Deteksi Kunci Jawaban Otomatis -->
-              <div class="p-3.5 rounded-2xl bg-violet-50/80 border border-violet-200/80 space-y-2.5">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
-                    <span class="w-7 h-7 rounded-xl bg-violet-600 text-white flex items-center justify-center shrink-0">
-                      <i data-lucide="sparkles" class="w-4 h-4"></i>
-                    </span>
-                    <div>
-                      <div class="text-xs font-bold text-slate-900">Deteksi Kunci Jawaban Otomatis (AI)</div>
-                      <div id="ai-key-status-text" class="text-[11px] text-slate-600">Otomatis mengisi kunci jawaban soal yang belum memiliki kunci</div>
-                    </div>
-                  </div>
-                  <button type="button" id="btn-ai-detect-keys" class="px-3.5 py-1.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                    <span>Deteksi Kunci dengan AI</span>
-                  </button>
-                </div>
-                <div id="ai-key-input-wrap" class="hidden flex flex-col sm:flex-row gap-2 pt-1">
-                  <input type="password" id="ai-gemini-key-input" placeholder="Tempel Gemini API Key (dari aistudio.google.com)..." class="flex-1 px-3 py-1.5 rounded-xl border border-violet-200 bg-white text-xs font-mono focus:outline-none focus:border-violet-500" />
-                  <button type="button" id="btn-save-run-ai" class="px-4 py-1.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-xs font-bold shrink-0">Simpan &amp; Deteksi</button>
                 </div>
               </div>
 
@@ -1617,13 +1511,6 @@ KUNCI JAWABAN
           btnCreate.disabled = false;
           if (btnAppend) btnAppend.disabled = false;
           renderPreviewList();
-
-          let savedAiKey = '';
-          try { savedAiKey = localStorage.getItem('enaskah_gemini_api_key') || ''; } catch (e) {}
-          const missingKeyCount = parsedResult.questions.filter(q => !q.kunci_terdeteksi).length;
-          if (savedAiKey && missingKeyCount > 0) {
-            runAiKeyDetection(savedAiKey);
-          }
         } catch (err) {
           console.error('Upload parse error:', err);
           statusBox.classList.add('hidden');
@@ -1631,58 +1518,6 @@ KUNCI JAWABAN
           errorBox.classList.remove('hidden');
         }
       }
-
-      async function runAiKeyDetection(apiKey) {
-        if (!parsedResult || !parsedResult.questions.length) return;
-        const aiBtn = document.getElementById('btn-ai-detect-keys');
-        const aiStatus = document.getElementById('ai-key-status-text');
-        if (aiBtn) {
-          aiBtn.disabled = true;
-          aiBtn.innerHTML = '<span>Mendeteksi Kunci...</span>';
-        }
-        if (aiStatus) aiStatus.textContent = 'AI sedang menganalisis soal untuk menentukan kunci jawaban...';
-        try {
-          const mapelVal = document.getElementById('up-meta-mapel')?.value || parsedResult.mapel;
-          const kelasVal = document.getElementById('up-meta-kelas')?.value || parsedResult.kelas;
-          const count = await detectAnswerKeysWithGemini(parsedResult.questions, mapelVal, kelasVal, apiKey);
-          if (aiStatus) aiStatus.textContent = count > 0
-            ? `AI berhasil mendeteksi ${count} kunci jawaban! Silakan cek di bawah.`
-            : 'Semua soal sudah memiliki kunci jawaban.';
-          renderPreviewList();
-          if (count > 0) showToast(`AI mendeteksi ${count} kunci jawaban otomatis!`);
-        } catch (err) {
-          console.error('AI Key Detect Error:', err);
-          if (aiStatus) aiStatus.textContent = 'Gagal deteksi AI: ' + (err.message || 'Cek API key / koneksi.');
-          showToast('Gagal deteksi AI: ' + (err.message || 'Cek API key'), 'error');
-        } finally {
-          if (aiBtn) {
-            aiBtn.disabled = false;
-            aiBtn.innerHTML = '<i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>Deteksi Kunci dengan AI</span>';
-            if (window.lucide) lucide.createIcons();
-          }
-        }
-      }
-
-      document.getElementById('btn-ai-detect-keys')?.addEventListener('click', () => {
-        let savedAiKey = '';
-        try { savedAiKey = localStorage.getItem('enaskah_gemini_api_key') || ''; } catch (e) {}
-        if (savedAiKey) {
-          runAiKeyDetection(savedAiKey);
-        } else {
-          document.getElementById('ai-key-input-wrap')?.classList.toggle('hidden');
-        }
-      });
-
-      document.getElementById('btn-save-run-ai')?.addEventListener('click', () => {
-        const keyVal = (document.getElementById('ai-gemini-key-input')?.value || '').trim();
-        if (!keyVal) {
-          showToast('Masukkan Gemini API Key terlebih dahulu.', 'error');
-          return;
-        }
-        try { localStorage.setItem('enaskah_gemini_api_key', keyVal); } catch (e) {}
-        document.getElementById('ai-key-input-wrap')?.classList.add('hidden');
-        runAiKeyDetection(keyVal);
-      });
 
       fileInput.addEventListener('change', e => handleFileSelected(e.target.files?.[0]));
       dropzone.addEventListener('dragover', e => {
