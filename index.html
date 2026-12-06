@@ -2316,7 +2316,8 @@ KUNCI JAWABAN
       const escaped = text
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
+        .replace(/>/g, "&gt;")
+        .replace(/&lt;(\/?)(b|i|u)&gt;/gi, '<$1$2>');
 
       // Regex untuk mendeteksi blok huruf Arab beserta harakatnya
       const arabicRegex = /([\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:\s+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*)/g;
@@ -3358,6 +3359,12 @@ KUNCI JAWABAN
                 <span class="font-extrabold text-slate-800">${menuLabels[state.activeMenu] || 'Beranda'}</span>
               </div>
               <div class="flex items-center gap-2.5">
+                ${state.activeMenu === 'editor' && state.currentExam ? `
+                  <button type="button" id="btn-save-exam" class="px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    <span>Simpan Naskah</span>
+                  </button>
+                ` : ''}
                 <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold ${IS_PREVIEW ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
                   <span class="w-1.5 h-1.5 rounded-full ${IS_PREVIEW ? 'bg-amber-500' : 'bg-emerald-500'}"></span>
                   ${IS_PREVIEW ? 'Mode Lokal' : 'Cloud Terhubung'}
@@ -3718,13 +3725,13 @@ KUNCI JAWABAN
                 <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
                 <span>Identitas &amp; Layout</span>
               </button>
+              <button type="button" id="btn-shuffle-pg" class="px-5 py-2.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-md shadow-violet-600/20 flex items-center gap-2 transition" title="Acak urutan soal dan opsi A-D untuk semua Pilihan Ganda (kunci jawaban ikut menyesuaikan)">
+                <i data-lucide="shuffle" class="w-4 h-4"></i>
+                <span>Acak Soal &amp; Opsi PG</span>
+              </button>
               <button id="btn-upload-exam" class="px-5 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 transition">
                 <i data-lucide="file-up" class="w-4 h-4"></i>
                 <span>Upload PDF / Word</span>
-              </button>
-              <button id="btn-save-exam" class="px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 transition">
-                <i data-lucide="save" class="w-4 h-4"></i>
-                <span>Simpan Naskah</span>
               </button>
               <button id="btn-goto-preview" class="px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 transition">
                 <i data-lucide="printer" class="w-4 h-4"></i>
@@ -3824,7 +3831,14 @@ KUNCI JAWABAN
                           ? 'Pernyataan / Soal Kolom Kiri (Arab & Latin otomatis rapi)'
                           : 'Teks Pertanyaan (Ketik/Paste Arab & Latin langsung, otomatis rapi)'}
                     </label>
-                    <span class="text-[11px] text-emerald-600 font-semibold">Auto-RTL Arab Aktif</span>
+                    <div class="flex items-center gap-2">
+                      <div class="inline-flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-slate-200/80">
+                        <button type="button" data-fmt-tag="b" data-fmt-idx="${index}" class="fmt-q-btn w-7 h-7 rounded-lg hover:bg-white hover:shadow-sm text-slate-700 font-extrabold text-xs flex items-center justify-center transition" title="Tebalkan teks terpilih (Bold)">B</button>
+                        <button type="button" data-fmt-tag="i" data-fmt-idx="${index}" class="fmt-q-btn w-7 h-7 rounded-lg hover:bg-white hover:shadow-sm text-slate-700 italic font-serif font-bold text-xs flex items-center justify-center transition" title="Miringkan teks terpilih (Italic)">I</button>
+                        <button type="button" data-fmt-tag="u" data-fmt-idx="${index}" class="fmt-q-btn w-7 h-7 rounded-lg hover:bg-white hover:shadow-sm text-slate-700 underline font-bold text-xs flex items-center justify-center transition" title="Garis bawahi teks terpilih (Underline)">U</button>
+                      </div>
+                      <span class="hidden sm:inline text-[11px] text-emerald-600 font-semibold">Auto-RTL Arab Aktif</span>
+                    </div>
                   </div>
                   <textarea rows="2" data-q-field="pertanyaan" data-idx="${index}" placeholder="${q.bagian === 'BS' ? 'Contoh: Surah al-Ikhlas terdiri atas 4 ayat.' : q.bagian === 'MENJODOHKAN' ? 'Contoh: Malaikat yang bertugas menyampaikan wahyu' : 'Contoh: Kata كُفُوًا أَحَدٌ dibaca ....'}" class="q-input w-full px-4 py-3 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600 leading-relaxed">${q.pertanyaan}</textarea>
                 </div>
@@ -5387,7 +5401,101 @@ KUNCI JAWABAN
 
         document.getElementById('btn-open-exam-meta')?.addEventListener('click', showExamMetaModal);
 
+        document.getElementById('btn-shuffle-pg')?.addEventListener('click', () => {
+          const pgQuestions = ex.questions.filter(q => q.bagian === 'PG');
+          if (!pgQuestions.length) {
+            showToast('Tidak ada soal Pilihan Ganda untuk diacak.', 'error');
+            return;
+          }
+
+          // Fisher-Yates helper
+          const shuffleArr = (arr) => {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+          };
+
+          // 1. Acak posisi opsi A, B, C, D per soal PG & perbarui kunci jawaban
+          pgQuestions.forEach(q => {
+            const count = q.opsi_jumlah || 4;
+            const letters = ['A', 'B', 'C', 'D'].slice(0, count);
+            const items = letters.map(l => ({
+              text: q.opsi?.[l] || '',
+              img: q.opsi_gambar?.[l] || null,
+              isKey: (q.kunci_jawaban || '').toUpperCase() === l
+            }));
+            const shuffledItems = shuffleArr(items);
+            if (!q.opsi) q.opsi = { A: '', B: '', C: '', D: '' };
+            const hasAnyImg = shuffledItems.some(it => Boolean(it.img));
+            if (hasAnyImg && !q.opsi_gambar) q.opsi_gambar = {};
+
+            shuffledItems.forEach((it, idx) => {
+              const targetLetter = letters[idx];
+              q.opsi[targetLetter] = it.text;
+              if (q.opsi_gambar) q.opsi_gambar[targetLetter] = it.img;
+              if (it.isKey) q.kunci_jawaban = targetLetter;
+            });
+          });
+
+          // 2. Acak urutan soal PG (bagian selain PG tetap utuh di belakang)
+          const shuffledPg = shuffleArr(pgQuestions);
+          const nonPg = ex.questions.filter(q => q.bagian !== 'PG');
+          ex.questions = [...shuffledPg, ...nonPg].map((q, idx) => ({
+            ...q,
+            nomor: idx + 1
+          }));
+
+          savePersistedUIState();
+          renderApp();
+          showToast(`Berhasil mengacak ${shuffledPg.length} soal & opsi Pilihan Ganda (kunci jawaban otomatis disesuaikan)!`);
+        });
+
         // Question Field Updates
+        document.querySelectorAll('.fmt-q-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const tag = btn.getAttribute('data-fmt-tag');
+            const idx = parseInt(btn.getAttribute('data-fmt-idx'), 10);
+            const textarea = document.querySelector(`textarea[data-q-field="pertanyaan"][data-idx="${idx}"]`);
+            if (!textarea || !ex.questions[idx]) return;
+
+            const start = textarea.selectionStart || 0;
+            const end = textarea.selectionEnd || 0;
+            const val = textarea.value || '';
+            const selected = val.slice(start, end);
+            const openTag = `<${tag}>`;
+            const closeTag = `</${tag}>`;
+
+            let newVal = '';
+            let nextSelStart = start;
+            let nextSelEnd = end;
+
+            if (selected.startsWith(openTag) && selected.endsWith(closeTag) && selected.length >= openTag.length + closeTag.length) {
+              const unwrapped = selected.slice(openTag.length, selected.length - closeTag.length);
+              newVal = val.slice(0, start) + unwrapped + val.slice(end);
+              nextSelEnd = start + unwrapped.length;
+            } else if (selected.length > 0) {
+              const wrapped = openTag + selected + closeTag;
+              newVal = val.slice(0, start) + wrapped + val.slice(end);
+              nextSelEnd = start + wrapped.length;
+            } else {
+              const placeholder = tag === 'b' ? 'teks tebal' : (tag === 'i' ? 'teks miring' : 'teks bergaris bawah');
+              const wrapped = openTag + placeholder + closeTag;
+              newVal = val.slice(0, start) + wrapped + val.slice(end);
+              nextSelStart = start + openTag.length;
+              nextSelEnd = nextSelStart + placeholder.length;
+            }
+
+            textarea.value = newVal;
+            ex.questions[idx].pertanyaan = newVal;
+            savePersistedUIState();
+            textarea.focus();
+            textarea.setSelectionRange(nextSelStart, nextSelEnd);
+          });
+        });
+
         document.querySelectorAll('.q-input').forEach(el => {
           const eventName = el.tagName === 'SELECT' ? 'change' : 'input';
           el.addEventListener(eventName, (e) => {
