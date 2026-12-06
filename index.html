@@ -1912,8 +1912,8 @@ KUNCI JAWABAN
       const opsiLabel = (ex.kelas === "I") ? "A atau B" : (ex.kelas === "II" || ex.kelas === "III") ? "A, B, atau C" : "A, B, C, atau D";
 
       const kopHtml = (state.kop.mode !== 'text' && state.kop.banner_url)
-        ? `<div style="text-align: center; margin: 0 0 6pt 0;"><img src="${state.kop.banner_url}" width="670" height="110" style="width: 18cm; height: 2.9cm; display: block; margin: 0 auto;" /></div>`
-        : `<table style="width: 18cm; table-layout: fixed; border-bottom: 2.5pt solid #000; margin-bottom: 8pt; border-collapse: collapse;">
+        ? `<div style="text-align: center; margin: 0; line-height: 100%;"><img src="${state.kop.banner_url}" width="670" height="110" style="width: 18cm; height: 2.9cm; display: block; margin: 0 auto;" /></div>`
+        : `<table style="width: 18cm; table-layout: fixed; border-bottom: 2.5pt solid #000; margin-bottom: 0pt; border-collapse: collapse;">
              <tr>
                ${state.kop.logo_base64 ? `<td style="width: 60pt; text-align: center; vertical-align: middle; padding-bottom: 4pt;"><img src="${state.kop.logo_base64}" width="55" height="55" /></td>` : ''}
                <td style="text-align: center; vertical-align: middle; padding-bottom: 4pt;">
@@ -1967,7 +1967,7 @@ KUNCI JAWABAN
       };
 
       const pgHtml = numberedPG.length ? `
-        <p style="font-weight: bold; margin: 0pt; line-height: 100%;">${getSectionPrefix('PG')}Berilah tanda silang (x) pada salah satu huruf ${opsiLabel} yang kamu anggap benar!</p>
+        <p style="font-weight: bold; margin: 0pt 0pt 6pt 0pt; mso-margin-bottom-alt: 6pt; line-height: 100%;">${getSectionPrefix('PG')}Berilah tanda silang (x) pada salah satu huruf ${opsiLabel} yang kamu anggap benar!</p>
         ${numberedPG.map(q => `
           ${renderStimulus(q)}
           <table style="width: 18cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse; page-break-inside: avoid;">
