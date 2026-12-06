@@ -49,6 +49,9 @@
   <!-- PDF.js (Ekstrak Teks PDF .pdf) -->
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
+  <!-- html2pdf.js (Unduh Langsung PDF A4) -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
   <style>
     /* Reset & Full Page Blogger Override */
     html,
@@ -380,7 +383,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // ==========================================
     // KONFIGURASI APLIKASI & FIREBASE
@@ -636,7 +639,9 @@
       filterKelas: 'ALL',
       loading: false,
       firebaseSyncError: null,
-      lastRestoreSummary: null
+      lastRestoreSummary: null,
+      loginLogs: [],
+      adminImpersonator: null
     };
 
     // ==========================================
@@ -1668,6 +1673,373 @@ KUNCI JAWABAN
 
       return groupsHtml + fallback;
     }
+    function formatPrintFilename(exam) {
+      if (!exam) return 'E-Naskah Madrasah';
+      const jUpper = (exam.judul_ujian || '').toUpperCase();
+      let jCode = 'ASAS';
+      if (jUpper.includes('TENGAH')) jCode = 'ASTS';
+      else if (jUpper.includes('AKHIR TAHUN')) jCode = 'ASAT';
+      else if (jUpper.includes('UJIAN MADRASAH')) jCode = 'UM';
+      else if (jUpper.includes('AKHIR SEMESTER')) jCode = 'ASAS';
+      else if (jUpper) jCode = jUpper;
+
+      const mUpper = (exam.mapel || '').toUpperCase().trim();
+      const mapelAlias = {
+        "BAHASA INDONESIA": "BIND",
+        "BAHASA INGGRIS": "BING",
+        "BAHASA ARAB": "BARAB",
+        "MATEMATIKA": "MTK",
+        "PENDIDIKAN PANCASILA": "PPKN",
+        "AL QUR'AN HADIS": "QH",
+        "AKIDAH AKHLAK": "AA",
+        "FIKIH": "FIKIH",
+        "SKI": "SKI",
+        "SEJARAH KEBUDAYAAN ISLAM": "SKI",
+        "ILMU PENGETAHUAN ALAM DAN SOSIAL": "IPAS",
+        "IPAS": "IPAS",
+        "PJOK": "PJOK",
+        "SENI RUPA": "SENI RUPA",
+        "BACA TULIS AL QUR'AN": "BTQ"
+      };
+      const mCode = mapelAlias[mUpper] || mUpper || 'MAPEL';
+      const kelasStr = `KELAS ${exam.kelas || 'IV'}`;
+      const tpStr = `TP. ${(exam.tahun_pelajaran || '2026/2027').replace(/\//g, '-')}`;
+      const semNum = exam.semester === 'II' ? '2' : '1';
+      return `${jCode} ${mCode} ${kelasStr} ${tpStr} SEMESTER ${semNum}`;
+    }
+
+    function buildExamSheetInnerHtml(ex, includeAnswerKey = false) {
+      const questions = ex.questions || [];
+      let counter = 1;
+      const numberQuestions = (list) => list.map(q => ({ ...q, displayNo: counter++ }));
+      const numberedPG = numberQuestions(questions.filter(q => q.bagian === 'PG'));
+      const numberedBS = numberQuestions(questions.filter(q => q.bagian === 'BS'));
+      const numberedMatch = numberQuestions(questions.filter(q => q.bagian === 'MENJODOHKAN'));
+      const numberedIsian = numberQuestions(questions.filter(q => q.bagian === 'ISIAN'));
+      const numberedUraian = numberQuestions(questions.filter(q => q.bagian === 'URAIAN'));
+
+      const activeSections = [];
+      if (numberedPG.length > 0) activeSections.push('PG');
+      if (numberedBS.length > 0) activeSections.push('BS');
+      if (numberedMatch.length > 0) activeSections.push('MENJODOHKAN');
+      if (numberedIsian.length > 0) activeSections.push('ISIAN');
+      if (numberedUraian.length > 0) activeSections.push('URAIAN');
+
+      const romanNumerals = ['I', 'II', 'III', 'IV', 'V'];
+      const getSectionPrefix = (type) => {
+        const idx = activeSections.indexOf(type);
+        if (idx === -1 || activeSections.length <= 1) return '';
+        return `<span style="min-width: 24px;">${romanNumerals[idx]}.</span>`;
+      };
+
+      const renderStimulus = (q) => {
+        if (!q.stimulus_judul && !q.stimulus_teks && !q.stimulus_gambar) return '';
+        return `
+          <div style="margin-bottom: 6px; padding: 6px 8px; border: 0.75pt solid #cbd5e1; border-radius: 6px; background: #f8fafc;">
+            ${q.stimulus_judul ? `<div style="font-weight: bold; margin-bottom: 4px;">${formatMixedText(q.stimulus_judul)}</div>` : ''}
+            ${q.stimulus_teks ? `<div style="margin-bottom: 4px; text-align: justify;">${formatMixedText(q.stimulus_teks)}</div>` : ''}
+            ${q.stimulus_gambar ? `<div style="margin: 4px 0;"><img src="${q.stimulus_gambar}" style="max-height: 140px; max-width: 100%; object-fit: contain;" /></div>` : ''}
+          </div>
+        `;
+      };
+
+      const opsiLabel = (ex.kelas === "I") ? "A atau B" : (ex.kelas === "II" || ex.kelas === "III") ? "A, B, atau C" : "A, B, C, atau D";
+
+      const kopHtml = (state.kop.mode !== 'text' && state.kop.banner_url)
+        ? `<div style="margin-bottom: 8px; text-align: center;"><img src="${state.kop.banner_url}" style="width: 100%; max-height: 125px; object-fit: contain; display: block; margin: 0 auto;" /></div>`
+        : `<div style="border-bottom: 2.5pt solid #000; padding-bottom: 6px; margin-bottom: 10px; text-align: center;">
+             <div style="font-size: 11pt; font-weight: bold;">${escapeHtml(state.kop.kementerian || '')}</div>
+             <div style="font-size: 13.5pt; font-weight: bold;">${escapeHtml(state.kop.nama_madrasah || '')}</div>
+             <div style="font-size: 7.5pt; font-weight: bold;">${escapeHtml(state.kop.akta_akreditasi || '')}</div>
+             <div style="font-size: 8pt; font-style: italic;">${escapeHtml(state.kop.alamat_kontak || '')}</div>
+           </div>`;
+
+      const pgHtml = numberedPG.length ? `
+        <div style="font-weight: bold; margin-bottom: 6px;">${getSectionPrefix('PG')} Berilah tanda silang (x) pada salah satu huruf ${opsiLabel} yang kamu anggap benar!</div>
+        ${numberedPG.map(q => {
+          const opts = ['A', 'B', 'C', 'D'].slice(0, q.opsi_jumlah || 4);
+          return `
+            ${renderStimulus(q)}
+            <div style="margin-bottom: 8px; break-inside: avoid;">
+              <div><strong>${q.displayNo}.</strong> ${formatMixedText(q.pertanyaan)}</div>
+              ${q.gambar_base64 ? `<div style="margin: 4px 0;"><img src="${q.gambar_base64}" style="max-height: 115px; max-width: 100%; object-fit: contain;" /></div>` : ''}
+              <div style="margin-left: 16px; margin-top: 3px;">
+                ${opts.map(opt => {
+                  const t = (q.opsi?.[opt] || '').trim();
+                  const img = q.opsi_gambar?.[opt];
+                  return `<div style="margin-bottom: 2px;"><span>${opt}.</span> ${formatMixedText(t)}${img ? `<br/><img src="${img}" style="height: 110px; max-width: 100%; object-fit: contain; border: 0.75pt solid #94a3b8; border-radius: 6px; margin-top: 2px;" />` : ''}</div>`;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      ` : '';
+
+      const bsHtml = numberedBS.length ? `
+        <div style="font-weight: bold; margin-top: 10px; margin-bottom: 6px;">${getSectionPrefix('BS')} Tentukan Benar (B) atau Salah (S) pada pernyataan berikut!</div>
+        ${numberedBS.map(q => `<div style="margin-bottom: 6px;"><strong>${q.displayNo}.</strong> ${formatMixedText(q.pertanyaan)} ( B / S )</div>`).join('')}
+      ` : '';
+
+      const isianHtml = numberedIsian.length ? `
+        <div style="font-weight: bold; margin-top: 10px; margin-bottom: 6px;">${getSectionPrefix('ISIAN')} Isilah titik-titik di bawah ini dengan jawaban yang benar!</div>
+        ${numberedIsian.map(q => `<div style="margin-bottom: 6px;"><strong>${q.displayNo}.</strong> ${formatMixedText(q.pertanyaan)}</div>`).join('')}
+      ` : '';
+
+      const uraianHtml = numberedUraian.length ? `
+        <div style="font-weight: bold; margin-top: 10px; margin-bottom: 6px;">${getSectionPrefix('URAIAN')} Jawablah pertanyaan-pertanyaan di bawah ini dengan jawaban yang benar!</div>
+        ${numberedUraian.map(q => `<div style="margin-bottom: 8px;"><strong>${q.displayNo}.</strong> ${formatMixedText(q.pertanyaan)}</div>`).join('')}
+      ` : '';
+
+      return `
+        ${kopHtml}
+        <div style="text-align: center; font-weight: bold; font-size: 12pt; line-height: 1.35; margin-bottom: 8px;">
+          <div>${escapeHtml(ex.judul_ujian)}</div>
+          <div>MATA PELAJARAN : ${escapeHtml((ex.mapel || '').toUpperCase())}</div>
+          <div>KELAS ${escapeHtml(ex.kelas)} SEMESTER ${escapeHtml(ex.semester)} TAHUN PELAJARAN ${escapeHtml(ex.tahun_pelajaran)}</div>
+        </div>
+        <div style="border-top: 1pt solid #000; border-bottom: 1.5pt solid #000; padding: 5px 0; margin-bottom: 10px; font-weight: bold; font-size: 11pt;">
+          Nama : ...................................................................................... &nbsp;&nbsp;&nbsp;&nbsp; No. Absen : ...............
+        </div>
+        ${pgHtml}${bsHtml}${isianHtml}${uraianHtml}
+      `;
+    }
+
+    function downloadExamAsWord(exam) {
+      if (!exam) return;
+      const fileName = formatPrintFilename(exam) + '.doc';
+      const innerHtml = buildExamSheetInnerHtml(exam, false);
+      const docHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="utf-8" />
+          <title>${escapeHtml(formatPrintFilename(exam))}</title>
+          <style>
+            @page { size: A4 portrait; margin: 1.2cm 1.5cm; }
+            body { font-family: 'Times New Roman', serif; font-size: 11.5pt; line-height: 1.4; color: #000; }
+            .arabic-text { font-family: 'Amiri', 'Traditional Arabic', serif; font-size: 14pt; direction: rtl; }
+          </style>
+        </head>
+        <body>${innerHtml}</body>
+        </html>
+      `;
+      const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`File Word "${fileName}" berhasil diunduh!`);
+    }
+
+    async function downloadExamAsPdf(exam) {
+      if (!exam) return;
+      const fileName = formatPrintFilename(exam) + '.pdf';
+      const tempWrap = document.createElement('div');
+      tempWrap.style.cssText = 'position:fixed;left:-9999px;top:0;width:190mm;background:#fff;color:#000;font-family:"Times New Roman",Times,serif;font-size:11.5pt;line-height:1.4;padding:0;';
+      tempWrap.innerHTML = buildExamSheetInnerHtml(exam, false);
+      document.body.appendChild(tempWrap);
+
+      try {
+        if (window.html2pdf) {
+          showToast('Menyiapkan file PDF...');
+          await window.html2pdf().set({
+            margin: [8, 10, 8, 10],
+            filename: fileName,
+            image: { type: 'jpeg', quality: 0.96 },
+            html2canvas: { scale: 2, useCORS: true, logging: false },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+          }).from(tempWrap).save();
+          showToast(`File PDF "${fileName}" berhasil diunduh!`);
+        } else {
+          showToast('Library PDF belum siap, membuka dialog cetak PDF...', 'info');
+          window.print();
+        }
+      } catch (err) {
+        console.error('PDF export error:', err);
+        showToast('Gagal membuat PDF otomatis. Gunakan Cetak / Simpan PDF.', 'error');
+      } finally {
+        tempWrap.remove();
+      }
+    }
+
+    async function recordLoginHistory(user) {
+      if (!user) return;
+      const now = new Date();
+      const entry = {
+        id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        user_id: user.id || '',
+        nama: user.name || user.username || 'Pengguna',
+        username: user.username || '',
+        jenis_guru: user.role === 'admin' ? 'Admin Madrasah' : getGuruJenisLabel(user),
+        role: user.role || 'guru',
+        login_at: now.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        timestamp_ms: Date.now()
+      };
+
+      try {
+        const raw = localStorage.getItem('enaskah_login_logs');
+        const list = raw ? JSON.parse(raw) : [];
+        list.unshift(entry);
+        const trimmed = list.slice(0, 30);
+        localStorage.setItem('enaskah_login_logs', JSON.stringify(trimmed));
+        state.loginLogs = trimmed;
+      } catch (e) {}
+
+      if (!IS_PREVIEW && db) {
+        setDoc(doc(db, 'login_logs', entry.id), entry).catch(() => {});
+      }
+    }
+
+    let unsubscribeLoginLogsFn = null;
+    function subscribeLoginLogs() {
+      if (unsubscribeLoginLogsFn) {
+        unsubscribeLoginLogsFn();
+        unsubscribeLoginLogsFn = null;
+      }
+      try {
+        const raw = localStorage.getItem('enaskah_login_logs');
+        if (raw) state.loginLogs = JSON.parse(raw);
+      } catch (e) {}
+
+      if (!IS_PREVIEW && db && state.currentUser?.role === 'admin') {
+        try {
+          const q = query(collection(db, 'login_logs'), orderBy('timestamp_ms', 'desc'), limit(20));
+          unsubscribeLoginLogsFn = onSnapshot(q, (snap) => {
+            state.loginLogs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            if (state.activeMenu === 'dashboard' && state.currentUser?.role === 'admin') {
+              const container = document.getElementById('admin-realtime-logs');
+              if (container) {
+                container.innerHTML = renderLoginLogsListHtml();
+                if (window.lucide) lucide.createIcons();
+              }
+            }
+          }, (err) => {
+            console.warn('login_logs realtime skipped:', err?.code || err?.message);
+          });
+        } catch (e) {}
+      }
+    }
+
+    function renderLoginLogsListHtml() {
+      if (!state.loginLogs || !state.loginLogs.length) {
+        return '<div class="text-center py-8 text-xs text-slate-400">Belum ada riwayat login tercatat.</div>';
+      }
+      return state.loginLogs.slice(0, 10).map(log => {
+        const isAdm = log.role === 'admin';
+        const isWali = /wali/i.test(log.jenis_guru || '');
+        return `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50/80 border border-slate-100 hover:border-blue-200 transition">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-full ${isAdm ? 'bg-slate-900 text-white' : (isWali ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-700')} font-bold text-xs flex items-center justify-center shrink-0">
+                ${escapeHtml((log.nama || 'U').charAt(0).toUpperCase())}
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(log.nama)}</div>
+                <div class="text-[11px] text-slate-500 flex items-center gap-1.5">
+                  <span class="font-semibold ${isAdm ? 'text-slate-700' : (isWali ? 'text-amber-700' : 'text-blue-600')}">${escapeHtml(log.jenis_guru || 'Guru')}</span>
+                  <span>•</span>
+                  <span class="font-mono truncate">${escapeHtml(log.username)}</span>
+                </div>
+              </div>
+            </div>
+            <div class="text-[11px] font-semibold text-slate-400 shrink-0 text-right">${escapeHtml(log.login_at || '')}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function switchToGuruAccount(guruId) {
+      const target = state.users.find(u => u.id === guruId);
+      if (!target) return;
+      if (state.currentUser?.role === 'admin' && !state.adminImpersonator) {
+        state.adminImpersonator = { ...state.currentUser };
+        try { sessionStorage.setItem('enaskah_admin_impersonator', JSON.stringify(state.adminImpersonator)); } catch (e) {}
+      }
+      const mList = getGuruMapelList(target);
+      const kList = getGuruKelasList(target);
+      state.currentUser = {
+        id: target.id,
+        name: target.nama_guru,
+        username: target.username,
+        jenis_guru: target.jenis_guru || 'guru_mapel',
+        mapel: mList[0] || target.mapel_ampu || "Al Qur'an Hadis",
+        mapel_list: mList,
+        kelas_list: kList,
+        role: 'guru'
+      };
+      state.currentExam = null;
+      state.activeMenu = 'dashboard';
+      savePersistedSession(state.currentUser);
+      showToast(`Beralih ke akun ${target.nama_guru}`);
+      renderApp();
+    }
+
+    function returnToAdminAccount() {
+      if (!state.adminImpersonator) return;
+      state.currentUser = { ...state.adminImpersonator };
+      state.adminImpersonator = null;
+      state.currentExam = null;
+      state.activeMenu = 'dashboard';
+      try { sessionStorage.removeItem('enaskah_admin_impersonator'); } catch (e) {}
+      savePersistedSession(state.currentUser);
+      subscribeLoginLogs();
+      showToast('Kembali ke Mode Admin Madrasah');
+      renderApp();
+    }
+
+    function showSwitchToGuruModal() {
+      const modal = document.getElementById('modal-container');
+      modal.classList.remove('hidden');
+      modal.innerHTML = `
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 max-h-[85vh] flex flex-col animate-pop-in">
+          <div class="flex items-center justify-between pb-4 border-b border-slate-100 shrink-0">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <i data-lucide="arrow-left-right" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Beralih ke Akun Guru</h3>
+                <p class="text-xs text-slate-500">Pilih akun guru tanpa perlu keluar dari sesi Admin</p>
+              </div>
+            </div>
+            <button type="button" id="switch-guru-close" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-400">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="overflow-y-auto py-4 space-y-2.5 flex-1">
+            ${state.users.length === 0 ? `
+              <div class="text-center py-8 text-xs text-slate-400">Belum ada akun guru terdaftar. Tambahkan dulu di menu Akun Guru.</div>
+            ` : state.users.map(u => {
+              const mList = getGuruMapelList(u);
+              const kList = getGuruKelasList(u);
+              return `
+                <button type="button" data-pick-switch-guru="${escapeHtml(u.id)}" class="w-full text-left p-3.5 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 transition flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(u.nama_guru)}</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5 truncate">${getGuruJenisLabel(u)} • Kelas ${escapeHtml(kList.join(', ') || '-')} • ${escapeHtml(mList.join(', '))}</div>
+                  </div>
+                  <span class="px-3 py-1.5 rounded-full bg-blue-600 text-white text-xs font-bold shrink-0">Masuk</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+      if (window.lucide) lucide.createIcons();
+      const closeM = () => modal.classList.add('hidden');
+      document.getElementById('switch-guru-close').onclick = closeM;
+      modal.querySelectorAll('[data-pick-switch-guru]').forEach(btn => {
+        btn.onclick = () => {
+          const gid = btn.getAttribute('data-pick-switch-guru');
+          closeM();
+          switchToGuruAccount(gid);
+        };
+      });
+    }
+
     function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
       const id = 'toast-' + Date.now();
@@ -2292,7 +2664,9 @@ KUNCI JAWABAN
     }
 
     function clearPersistedSession() {
+      state.adminImpersonator = null;
       try {
+        sessionStorage.removeItem('enaskah_admin_impersonator');
         localStorage.removeItem('enaskah_session');
         localStorage.removeItem('enaskah_ui_state');
         localStorage.removeItem('enaskah_current_exam');
@@ -2326,6 +2700,7 @@ KUNCI JAWABAN
           role: 'guru'
         };
         savePersistedSession(state.currentUser);
+        recordLoginHistory(state.currentUser);
         playLoginSound();
         showActionOverlay({
           stateType: 'success',
@@ -2624,15 +2999,16 @@ KUNCI JAWABAN
     // ==========================================
     function renderShell(contentHtml) {
       const isAdmin = state.currentUser.role === 'admin';
-      const menus = [
+      const menus = isAdmin ? [
+        { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+        { id: 'bank', label: 'Bank Soal', icon: 'folder-kanban' },
+        { id: 'guru', label: 'Akun Guru', icon: 'users' },
+        { id: 'settings', label: 'Pengaturan', icon: 'settings' }
+      ] : [
         { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
         { id: 'editor', label: 'Editor Soal', icon: 'file-edit' },
         { id: 'preview', label: 'Pratinjau Cetak', icon: 'printer' },
-        { id: 'bank', label: 'Bank Soal', icon: 'folder-kanban' },
-        ...(isAdmin ? [
-          { id: 'guru', label: 'Akun Guru', icon: 'users' },
-          { id: 'settings', label: 'Pengaturan', icon: 'settings' }
-        ] : [])
+        { id: 'bank', label: 'Bank Soal', icon: 'folder-kanban' }
       ];
 
       return `
@@ -2705,6 +3081,17 @@ KUNCI JAWABAN
                   <div class="text-[11px] text-slate-500">${state.currentUser.role === 'admin' ? 'Admin Madrasah' : getGuruJenisLabel(state.currentUser)}</div>
                 </div>
               </div>
+              ${isAdmin ? `
+                <button id="btn-switch-to-guru" class="w-full mb-2 py-2 px-3 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+                  <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+                  <span>Beralih ke Akun Guru</span>
+                </button>
+              ` : state.adminImpersonator ? `
+                <button id="btn-return-to-admin" class="w-full mb-2 py-2 px-3 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+                  <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+                  <span>Kembali ke Mode Admin</span>
+                </button>
+              ` : ''}
               <button id="btn-logout-desktop" class="w-full py-2 px-3 rounded-full border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
                 <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                 <span>Keluar Sistem</span>
@@ -2741,25 +3128,156 @@ KUNCI JAWABAN
     // RENDER: MENU 1 - DASHBOARD (PABNA MODEL SCHOOL INSPIRED)
     // ==========================================
     function renderDashboardView() {
+      const isAdmin = state.currentUser?.role === 'admin';
       const visibleExams = getVisibleExamsForCurrentUser();
       const allowedKelas = getAllowedKelasForCurrentUser();
       const totalSoal = visibleExams.reduce((acc, ex) => acc + (ex.questions?.length || 0), 0);
-      const recentExams = visibleExams.slice(0, 4);
+      const recentExams = visibleExams.slice(0, 5);
 
+      if (isAdmin) {
+        return `
+          <!-- MODERN ADMIN EXECUTIVE DASHBOARD -->
+          <div class="bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-900 text-white pt-8 pb-20 px-6 lg:px-10 rounded-b-3xl shadow-md relative overflow-hidden">
+            <div class="absolute right-0 top-0 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl -mr-20 -mt-20"></div>
+            <div class="max-w-6xl mx-auto relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-3">
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i> Panel Admin Madrasah
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-bold">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ${IS_PREVIEW ? 'Mode Lokal' : 'Cloud Firebase Live'}
+                  </span>
+                </div>
+                <h1 class="text-2xl lg:text-4xl font-extrabold tracking-tight leading-tight">
+                  Pusat Kontrol <span class="text-blue-300">${escapeHtml(state.kop.nama_madrasah)}</span>
+                </h1>
+                <p class="text-slate-300 text-sm mt-2 max-w-xl">
+                  Pantau aktivitas login guru secara real-time, kelola akun pengajar, dan unduh arsip bank soal dalam format Word maupun PDF.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 shrink-0">
+                <button type="button" id="admin-dash-switch-guru" class="px-5 py-3 rounded-full bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-sm shadow-lg flex items-center gap-2 transition">
+                  <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+                  <span>Beralih ke Akun Guru</span>
+                </button>
+                <button type="button" data-nav="bank" class="nav-btn px-5 py-3 rounded-full bg-white text-slate-900 hover:bg-blue-50 font-bold text-sm shadow-lg flex items-center gap-2 transition">
+                  <i data-lucide="folder-kanban" class="w-4 h-4 text-blue-600"></i>
+                  <span>Lihat Bank Soal</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="max-w-6xl mx-auto px-6 lg:px-10">
+            <!-- 4 KPI STAT CARDS -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 -mt-12 relative z-20">
+              <div class="bg-white/95 backdrop-blur-md border border-white rounded-2xl p-5 shadow-glass">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold text-slate-500">Total Naskah</span>
+                  <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i data-lucide="files" class="w-4 h-4"></i></div>
+                </div>
+                <div class="text-2xl font-extrabold text-slate-900">${state.exams.length}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Arsip siap unduh</div>
+              </div>
+              <div class="bg-white/95 backdrop-blur-md border border-white rounded-2xl p-5 shadow-glass">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold text-slate-500">Total Butir Soal</span>
+                  <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="list-checks" class="w-4 h-4"></i></div>
+                </div>
+                <div class="text-2xl font-extrabold text-slate-900">${totalSoal}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Tersimpan di bank soal</div>
+              </div>
+              <div class="bg-white/95 backdrop-blur-md border border-white rounded-2xl p-5 shadow-glass">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold text-slate-500">Akun Guru</span>
+                  <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></div>
+                </div>
+                <div class="text-2xl font-extrabold text-slate-900">${state.users.length}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Wali kelas &amp; guru mapel</div>
+              </div>
+              <div class="bg-white/95 backdrop-blur-md border border-white rounded-2xl p-5 shadow-glass">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold text-slate-500">Log Aktivitas</span>
+                  <div class="w-9 h-9 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center"><i data-lucide="activity" class="w-4 h-4"></i></div>
+                </div>
+                <div class="text-2xl font-extrabold text-slate-900">${state.loginLogs.length}</div>
+                <div class="text-[11px] text-emerald-600 font-semibold mt-0.5">Dipantau Real-Time</div>
+              </div>
+            </div>
+
+            <!-- 2-COLUMN ADMIN MONITORING & BANK SOAL -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-8 mb-10">
+              <!-- Riwayat Login Real-Time -->
+              <div class="lg:col-span-6 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm flex flex-col">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                  <div>
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-600">
+                      <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> LIVE REAL-TIME
+                    </span>
+                    <h2 class="text-lg font-extrabold text-slate-900">Riwayat Login Pengguna</h2>
+                  </div>
+                  <button type="button" data-nav="guru" class="nav-btn text-xs font-bold text-blue-600 hover:underline">Kelola Guru</button>
+                </div>
+                <div id="admin-realtime-logs" class="space-y-2.5 flex-1 max-h-96 overflow-y-auto pr-1">
+                  ${renderLoginLogsListHtml()}
+                </div>
+              </div>
+
+              <!-- Bank Soal Terbaru (Hanya Lihat & Unduh Word/PDF) -->
+              <div class="lg:col-span-6 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm flex flex-col">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                  <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">ARSIP NASKAH UJIAN</span>
+                    <h2 class="text-lg font-extrabold text-slate-900">Bank Soal Terbaru</h2>
+                  </div>
+                  <button type="button" data-nav="bank" class="nav-btn text-xs font-bold text-blue-600 hover:underline">Semua (${state.exams.length})</button>
+                </div>
+                <div class="space-y-3 flex-1">
+                  ${recentExams.length === 0 ? `
+                    <div class="text-center py-10 text-slate-400 text-sm">Belum ada naskah tersimpan di Bank Soal.</div>
+                  ` : recentExams.map(ex => `
+                    <div class="p-4 rounded-2xl border border-slate-100 hover:border-blue-200 bg-slate-50/50 transition flex items-center justify-between gap-3">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2 mb-1">
+                          <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold">Kelas ${escapeHtml(ex.kelas)}</span>
+                          <span class="text-[11px] text-slate-400">${ex.questions?.length || 0} Soal</span>
+                        </div>
+                        <h4 class="font-bold text-slate-900 text-sm truncate">${escapeHtml(ex.mapel)}</h4>
+                        <p class="text-[11px] text-slate-500 truncate">Oleh ${escapeHtml(ex.pembuat_nama || 'Guru')}</p>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" data-dl-word="${ex.id}" class="px-3 py-1.5 rounded-full bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-700 text-xs font-bold transition" title="Unduh Word">Word</button>
+                        <button type="button" data-dl-pdf="${ex.id}" class="px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-bold transition" title="Unduh PDF">PDF</button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // MODERN GURU WORKSPACE DASHBOARD
+      const guruMapels = getGuruMapelList(state.currentUser);
+      const guruKelas = getGuruKelasList(state.currentUser);
       return `
-        <!-- Top Hero Gradient Banner -->
         <div class="hero-gradient text-white pt-8 pb-20 px-6 lg:px-10 rounded-b-3xl shadow-sm relative overflow-hidden">
           <div class="absolute right-0 top-0 w-80 h-80 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20"></div>
           <div class="max-w-6xl mx-auto relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div>
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs font-semibold mb-3">
-                <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-amber-300"></i> ${state.kop.nama_madrasah}
-              </span>
+              <div class="flex flex-wrap items-center gap-2 mb-3">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs font-semibold">
+                  <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-amber-300"></i> ${escapeHtml(getGuruJenisLabel(state.currentUser))}
+                </span>
+                ${guruKelas.length ? `<span class="px-3 py-1 rounded-full bg-white/15 text-xs font-bold">Kelas ${escapeHtml(guruKelas.join(', '))}</span>` : ''}
+              </div>
               <h1 class="text-2xl lg:text-4xl font-extrabold tracking-tight leading-tight">
-                Buat Naskah Soal Lebih <span class="text-blue-200">Cepat & Rapi</span>
+                Selamat Datang, <span class="text-blue-200">${escapeHtml(state.currentUser.name)}</span>
               </h1>
               <p class="text-blue-100 text-sm mt-2 max-w-xl">
-                Pilih templat jenjang kelas di bawah ini. Penomoran, kolom ganda, teks Arab-Latin, hingga kop surat akan tertata secara otomatis.
+                ${guruMapels.length ? `Mata Pelajaran Ampu: <strong>${escapeHtml(guruMapels.join(', '))}</strong>.` : 'Susun naskah soal lebih cepat dengan upload PDF/Word atau editor pintar.'}
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-3 shrink-0">
@@ -2776,42 +3294,20 @@ KUNCI JAWABAN
         </div>
 
         <div class="max-w-6xl mx-auto px-6 lg:px-10">
-          <!-- 4 FLOATING GLASSMORPHISM FEATURE CARDS -->
+          <!-- FLOATING ACTION CARDS FOR GURU -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 -mt-12 relative z-20">
-            ${allowedKelas.includes('I') ? `<button data-preset="I" class="preset-card group text-left bg-white/95 backdrop-blur-md border border-white rounded-2xl p-5 shadow-glass hover:-translate-y-1 transition-all duration-200">
-              <div class="flex items-start justify-between mb-3">
-                <div class="w-11 h-11 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-600/20">
-                  <i data-lucide="book-open" class="w-5 h-5"></i>
+            ${allowedKelas.map(k => `
+              <button data-preset="${k}" class="preset-card group text-left bg-white/95 backdrop-blur-md border border-white rounded-2xl p-5 shadow-glass hover:-translate-y-1 transition-all duration-200">
+                <div class="flex items-start justify-between mb-3">
+                  <div class="w-11 h-11 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-600/20">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                  </div>
+                  <i data-lucide="arrow-right" class="w-4 h-4 text-blue-600 group-hover:translate-x-1 transition-transform"></i>
                 </div>
-                <i data-lucide="arrow-right" class="w-4 h-4 text-blue-600 group-hover:translate-x-1 transition-transform"></i>
-              </div>
-              <h3 class="font-bold text-slate-900 text-base">Blanko Kelas I</h3>
-              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Pilihan Ganda 2 Opsi (A, B) dengan tata letak 1 kolom besar.</p>
-            </button>
-
-            ` : ''}
-            ${(allowedKelas.includes('II') || allowedKelas.includes('III')) ? `<button data-preset="${allowedKelas.includes('II') ? 'II' : 'III'}" class="preset-card group text-left bg-white/95 backdrop-blur-md border border-white rounded-2xl p-5 shadow-glass hover:-translate-y-1 transition-all duration-200">
-              <div class="flex items-start justify-between mb-3">
-                <div class="w-11 h-11 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/20">
-                  <i data-lucide="layers" class="w-5 h-5"></i>
-                </div>
-                <i data-lucide="arrow-right" class="w-4 h-4 text-emerald-600 group-hover:translate-x-1 transition-transform"></i>
-              </div>
-              <h3 class="font-bold text-slate-900 text-base">Blanko Kelas II–III</h3>
-              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Pilihan Ganda 3 Opsi (A, B, C) + Isian Singkat otomatis.</p>
-            </button>
-
-            ` : ''}
-            ${(allowedKelas.includes('IV') || allowedKelas.includes('V') || allowedKelas.includes('VI')) ? `<button data-preset="${allowedKelas.includes('IV') ? 'IV' : (allowedKelas.includes('V') ? 'V' : 'VI')}" class="preset-card group text-left bg-white/95 backdrop-blur-md border border-white rounded-2xl p-5 shadow-glass hover:-translate-y-1 transition-all duration-200">
-              <div class="flex items-start justify-between mb-3">
-                <div class="w-11 h-11 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-md shadow-amber-500/20">
-                  <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
-                </div>
-                <i data-lucide="arrow-right" class="w-4 h-4 text-amber-600 group-hover:translate-x-1 transition-transform"></i>
-              </div>
-              <h3 class="font-bold text-slate-900 text-base">Blanko Kelas IV–VI</h3>
-              <p class="text-xs text-slate-500 mt-1 leading-relaxed">PG 4 Opsi (A–D), Isian & Uraian dalam format 2 kolom hemat kertas.</p>
-            </button>
+                <h3 class="font-bold text-slate-900 text-base">Buat Blanko Kelas ${k}</h3>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Susun naskah soal siap cetak untuk Kelas ${k}.</p>
+              </button>
+            `).slice(0, 2).join('')}
 
             <button data-nav="preview" class="nav-btn group text-left bg-white/95 backdrop-blur-md border border-white rounded-2xl p-5 shadow-glass hover:-translate-y-1 transition-all duration-200">
               <div class="flex items-start justify-between mb-3">
@@ -2820,144 +3316,59 @@ KUNCI JAWABAN
                 </div>
                 <i data-lucide="arrow-right" class="w-4 h-4 text-violet-600 group-hover:translate-x-1 transition-transform"></i>
               </div>
-              <h3 class="font-bold text-slate-900 text-base">Pratinjau & Cetak</h3>
-              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Cetak langsung ke PDF/Kertas F4 lengkap dengan Kunci Jawaban.</p>
+              <h3 class="font-bold text-slate-900 text-base">Pratinjau &amp; Cetak</h3>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Lihat tampilan A4 Portrait atau unduh Word &amp; PDF.</p>
+            </button>
+
+            <button data-nav="bank" class="nav-btn group text-left bg-white/95 backdrop-blur-md border border-white rounded-2xl p-5 shadow-glass hover:-translate-y-1 transition-all duration-200">
+              <div class="flex items-start justify-between mb-3">
+                <div class="w-11 h-11 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/20">
+                  <i data-lucide="folder-kanban" class="w-5 h-5"></i>
+                </div>
+                <i data-lucide="arrow-right" class="w-4 h-4 text-emerald-600 group-hover:translate-x-1 transition-transform"></i>
+              </div>
+              <h3 class="font-bold text-slate-900 text-base">Bank Soal (${visibleExams.length})</h3>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Kelola, edit, dan unduh seluruh naskah soal Anda.</p>
             </button>
           </div>
 
-          <!-- ASYMMETRIC 2-COLUMN SECTION: JENJANG & STATISTIK + NASKAH TERBARU -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-8 mb-10">
-            <!-- Left 7 Cols: Program Jenjang & Latest Notice Style -->
-            <div class="lg:col-span-7 space-y-6">
-              <!-- Jenjang Program Cards -->
-              <div class="bg-white rounded-3xl p-6 border border-slate-200/70 shadow-sm">
-                <div class="flex items-center justify-between mb-4">
-                  <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">FORMAT BLANKO SESUAI KURIKULUM</span>
-                    <h2 class="text-xl font-bold text-slate-900">Jelajahi Template <span class="text-blue-600">Jenjang Kelas</span></h2>
-                  </div>
-                  ` : ''}
-            <button data-nav="bank" class="nav-btn text-xs font-bold text-blue-600 hover:underline flex items-center gap-1">
-                    Semua Bank Soal <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-                  </button>
+            <div class="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200/70 shadow-sm space-y-4">
+              <h3 class="text-base font-bold text-slate-900">Ringkasan Penugasan Anda</h3>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="p-4 rounded-2xl bg-blue-50/70 border border-blue-100">
+                  <div class="text-2xl font-extrabold text-blue-700">${visibleExams.length}</div>
+                  <div class="text-xs text-slate-600 font-semibold">Naskah Soal</div>
                 </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div data-preset="I" class="preset-card cursor-pointer p-4 rounded-2xl bg-blue-50/80 border border-blue-100 hover:border-blue-300 transition flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-full bg-white text-blue-600 flex items-center justify-center shadow-sm shrink-0">
-                      <i data-lucide="award" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                      <div class="font-bold text-slate-900 text-sm">Fase A</div>
-                      <div class="text-xs text-slate-600">Kelas I & II</div>
-                    </div>
-                  </div>
-
-                  <div data-preset="III" class="preset-card cursor-pointer p-4 rounded-2xl bg-emerald-50/80 border border-emerald-100 hover:border-emerald-300 transition flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-full bg-white text-emerald-600 flex items-center justify-center shadow-sm shrink-0">
-                      <i data-lucide="book-marked" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                      <div class="font-bold text-slate-900 text-sm">Fase B</div>
-                      <div class="text-xs text-slate-600">Kelas III & IV</div>
-                    </div>
-                  </div>
-
-                  <div data-preset="VI" class="preset-card cursor-pointer p-4 rounded-2xl bg-purple-50/80 border border-purple-100 hover:border-purple-300 transition flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-full bg-white text-purple-600 flex items-center justify-center shadow-sm shrink-0">
-                      <i data-lucide="graduation-cap" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                      <div class="font-bold text-slate-900 text-sm">Fase C</div>
-                      <div class="text-xs text-slate-600">Kelas V & VI</div>
-                    </div>
-                  </div>
+                <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-100">
+                  <div class="text-2xl font-extrabold text-emerald-700">${totalSoal}</div>
+                  <div class="text-xs text-slate-600 font-semibold">Total Butir Soal</div>
                 </div>
               </div>
-
-              <!-- Vertical Stat Stack -->
-              <div class="bg-white rounded-3xl p-6 border border-slate-200/70 shadow-sm">
-                <h3 class="text-base font-bold text-slate-900 mb-4">Statistik Bank Soal Madrasah</h3>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                      <i data-lucide="file-text" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                      <div class="text-xl font-extrabold text-slate-900">${state.exams.length}</div>
-                      <div class="text-xs text-slate-500">Naskah Ujian</div>
-                    </div>
-                  </div>
-
-                  <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                      <i data-lucide="list-checks" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                      <div class="text-xl font-extrabold text-slate-900">${totalSoal}</div>
-                      <div class="text-xs text-slate-500">Butir Soal</div>
-                    </div>
-                  </div>
-
-                  <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                      <i data-lucide="users" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                      <div class="text-xl font-extrabold text-slate-900">${state.users.length}</div>
-                      <div class="text-xs text-slate-500">Guru Aktif</div>
-                    </div>
-                  </div>
-
-                  <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-                      <i data-lucide="check-circle-2" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                      <div class="text-xl font-extrabold text-slate-900">100%</div>
-                      <div class="text-xs text-slate-500">Siap Cetak</div>
-                    </div>
-                  </div>
-                </div>
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 text-xs text-slate-600 space-y-1.5">
+                <div><strong>Kelas Ampu:</strong> ${escapeHtml(guruKelas.join(', ') || 'Semua Kelas')}</div>
+                <div><strong>Mapel Ampu:</strong> ${escapeHtml(guruMapels.join(', ') || '-')}</div>
               </div>
             </div>
 
-            <!-- Right 5 Cols: Naskah Terbaru (Latest Notice Style) -->
-            <div class="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200/70 shadow-sm flex flex-col">
+            <div class="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-200/70 shadow-sm">
               <div class="flex items-center justify-between mb-4">
-                <div class="flex items-center gap-2">
-                  <i data-lucide="bell-ring" class="w-5 h-5 text-blue-600"></i>
-                  <h2 class="text-lg font-bold text-slate-900">Naskah <span class="text-blue-600">Terbaru</span></h2>
-                </div>
-                <button data-nav="bank" class="nav-btn text-xs font-bold text-blue-600 hover:underline flex items-center gap-1">
-                  Lihat Semua <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-                </button>
+                <h3 class="text-base font-bold text-slate-900">Naskah Soal Terbaru Anda</h3>
+                <button data-nav="bank" class="nav-btn text-xs font-bold text-blue-600 hover:underline">Lihat Semua</button>
               </div>
-
-              <div class="space-y-3 flex-1">
+              <div class="space-y-3">
                 ${recentExams.length === 0 ? `
-                  <div class="text-center py-10 text-slate-400 text-sm">Belum ada naskah tersimpan.</div>
+                  <div class="text-center py-10 text-slate-400 text-sm">Belum ada naskah tersimpan. Klik <strong>Buat Soal Baru</strong> atau <strong>Upload PDF / Word</strong>.</div>
                 ` : recentExams.map(ex => `
-                  <div class="p-4 rounded-2xl border border-slate-100 hover:border-blue-200 hover:bg-blue-50/30 transition group">
-                    <div class="flex items-center justify-between mb-1.5">
-                      <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold">
-                        Kelas ${ex.kelas} • ${ex.jumlah_kolom} Kolom
-                      </span>
-                      <span class="text-[11px] text-slate-400">${ex.updated_at || 'Baru'}</span>
+                  <div class="p-4 rounded-2xl border border-slate-100 hover:border-blue-200 transition flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold">Kelas ${escapeHtml(ex.kelas)} • ${ex.questions?.length || 0} Soal</span>
+                      <h4 class="font-bold text-slate-900 text-sm mt-1">${escapeHtml(ex.mapel)}</h4>
                     </div>
-                    <div class="flex items-center justify-between gap-2">
-                      <div>
-                        <h4 class="font-bold text-slate-900 text-sm group-hover:text-blue-700 transition">${ex.mapel}</h4>
-                        <p class="text-xs text-slate-500 mt-0.5">${ex.questions?.length || 0} Butir Soal • Oleh ${ex.pembuat_nama || 'Guru'}</p>
-                      </div>
-                      <div class="flex items-center gap-1.5">
-                        <button data-edit-exam="${ex.id}" class="p-2 rounded-full bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-600 transition" title="Edit Soal">
-                          <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                        </button>
-                        <button data-print-exam="${ex.id}" class="p-2 rounded-full bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-600 transition" title="Pratinjau & Cetak">
-                          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                        </button>
-                      </div>
+                    <div class="flex items-center gap-1.5">
+                      <button data-edit-exam="${ex.id}" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 text-xs font-bold transition">Edit</button>
+                      <button data-dl-word="${ex.id}" class="px-3 py-1.5 rounded-full bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-700 text-xs font-bold transition">Word</button>
+                      <button data-dl-pdf="${ex.id}" class="px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-bold transition">PDF</button>
                     </div>
                   </div>
                 `).join('')}
@@ -3331,6 +3742,14 @@ KUNCI JAWABAN
                 <i data-lucide="key" class="w-3.5 h-3.5"></i>
                 <span>${state.showAnswerKey ? 'Sembunyikan Kunci' : 'Tampilkan Kunci Jawaban'}</span>
               </button>
+              <button type="button" id="btn-preview-dl-word" class="px-4 py-2 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                <span>Unduh Word</span>
+              </button>
+              <button type="button" id="btn-preview-dl-pdf" class="px-4 py-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                <span>Unduh PDF</span>
+              </button>
               <button type="button" id="btn-print-exam" class="px-6 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-600/20 flex items-center gap-2 transition">
                 <i data-lucide="printer" class="w-4 h-4"></i>
                 <span>Cetak / Simpan PDF</span>
@@ -3642,16 +4061,20 @@ KUNCI JAWABAN
               <span class="text-xs font-bold uppercase tracking-wider text-blue-600">ARSIP DIGITAL MADRASAH</span>
               <h1 class="text-2xl font-extrabold text-slate-900">Bank Soal <span class="text-blue-600">& Naskah Ujian</span></h1>
             </div>
-            <div class="flex flex-wrap items-center gap-2.5">
-              <button id="bank-upload-exam" class="px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 transition">
-                <i data-lucide="file-up" class="w-4 h-4"></i>
-                <span>Upload PDF / Word</span>
-              </button>
-              <button id="bank-new-exam" class="px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 transition">
-                <i data-lucide="plus" class="w-4 h-4"></i>
-                <span>Buat Naskah Baru</span>
-              </button>
-            </div>
+            ${state.currentUser?.role !== 'admin' ? `
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button id="bank-upload-exam" class="px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 transition">
+                  <i data-lucide="file-up" class="w-4 h-4"></i>
+                  <span>Upload PDF / Word</span>
+                </button>
+                <button id="bank-new-exam" class="px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 transition">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>Buat Naskah Baru</span>
+                </button>
+              </div>
+            ` : `
+              <span class="px-4 py-2 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200">Mode Admin: Lihat &amp; Unduh Bank Soal</span>
+            `}
           </div>
 
           <!-- Filter Kelas Pills -->
@@ -3687,20 +4110,29 @@ KUNCI JAWABAN
                   </div>
                 </div>
 
-                <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                  <button data-print-exam="${ex.id}" class="flex-1 py-2 px-3 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
-                    <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                    <span>Cetak</span>
+                <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1.5">
+                  <button type="button" data-dl-word="${ex.id}" class="flex-1 py-2 px-3 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                    <span>Word</span>
                   </button>
-                  <button data-edit-exam="${ex.id}" class="py-2 px-3.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition" title="Edit">
-                    Edit
+                  <button type="button" data-dl-pdf="${ex.id}" class="flex-1 py-2 px-3 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                    <span>PDF</span>
                   </button>
-                  <button data-dup-exam="${ex.id}" class="p-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-600 transition" title="Duplikasi Naskah">
-                    <i data-lucide="copy" class="w-4 h-4"></i>
-                  </button>
-                  <button data-del-exam="${ex.id}" class="p-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 transition" title="Hapus Naskah">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                  </button>
+                  ${state.currentUser?.role !== 'admin' ? `
+                    <button data-print-exam="${ex.id}" class="p-2 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-700 transition" title="Pratinjau &amp; Cetak">
+                      <i data-lucide="printer" class="w-4 h-4"></i>
+                    </button>
+                    <button data-edit-exam="${ex.id}" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="Edit Soal">
+                      <i data-lucide="edit-3" class="w-4 h-4"></i>
+                    </button>
+                    <button data-dup-exam="${ex.id}" class="p-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-600 transition" title="Duplikasi Naskah">
+                      <i data-lucide="copy" class="w-4 h-4"></i>
+                    </button>
+                    <button data-del-exam="${ex.id}" class="p-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 transition" title="Hapus Naskah">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  ` : ''}
                 </div>
               </div>
             `).join('')}
@@ -3792,6 +4224,7 @@ KUNCI JAWABAN
                       </td>
                       <td class="py-3 px-3 text-right">
                         <div class="inline-flex items-center gap-1.5">
+                          <button data-impersonate-guru="${escapeHtml(u.id)}" class="px-3 py-1 rounded-full bg-indigo-50 hover:bg-indigo-600 hover:text-white text-indigo-700 text-xs font-bold transition" title="Beralih ke akun guru ini">Masuk</button>
                           <button data-edit-guru="${escapeHtml(u.id)}" class="px-3 py-1 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 text-xs font-bold transition">Edit</button>
                           <button data-del-guru="${escapeHtml(u.id)}" class="px-3 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">Hapus</button>
                         </div>
@@ -4053,6 +4486,13 @@ KUNCI JAWABAN
         bindLoginEvents();
         lucide.createIcons();
         return;
+      }
+
+      if (state.currentUser.role === 'admin' && (state.activeMenu === 'editor' || state.activeMenu === 'preview')) {
+        state.activeMenu = 'dashboard';
+      }
+      if (state.currentUser.role !== 'admin' && (state.activeMenu === 'guru' || state.activeMenu === 'settings')) {
+        state.activeMenu = 'dashboard';
       }
 
       let innerView = '';
@@ -4547,6 +4987,22 @@ KUNCI JAWABAN
 
       // Logout
       document.getElementById('btn-logout-desktop')?.addEventListener('click', (e) => handleLogout(e.currentTarget));
+      document.getElementById('btn-switch-to-guru')?.addEventListener('click', showSwitchToGuruModal);
+      document.getElementById('admin-dash-switch-guru')?.addEventListener('click', showSwitchToGuruModal);
+      document.getElementById('btn-return-to-admin')?.addEventListener('click', returnToAdminAccount);
+
+      document.querySelectorAll('[data-dl-word]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ex = state.exams.find(e => e.id === btn.getAttribute('data-dl-word'));
+          if (ex) downloadExamAsWord(ex);
+        });
+      });
+      document.querySelectorAll('[data-dl-pdf]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ex = state.exams.find(e => e.id === btn.getAttribute('data-dl-pdf'));
+          if (ex) downloadExamAsPdf(ex);
+        });
+      });
       document.getElementById('btn-logout-mobile')?.addEventListener('click', (e) => handleLogout(e.currentTarget));
 
       // Dashboard Presets & Actions
@@ -4859,39 +5315,7 @@ KUNCI JAWABAN
           renderApp();
         });
 
-        function formatPrintFilename(exam) {
-          if (!exam) return 'E-Naskah Madrasah';
-          const jUpper = (exam.judul_ujian || '').toUpperCase();
-          let jCode = 'ASAS';
-          if (jUpper.includes('TENGAH')) jCode = 'ASTS';
-          else if (jUpper.includes('AKHIR TAHUN')) jCode = 'ASAT';
-          else if (jUpper.includes('UJIAN MADRASAH')) jCode = 'UM';
-          else if (jUpper.includes('AKHIR SEMESTER')) jCode = 'ASAS';
-          else if (jUpper) jCode = jUpper;
 
-          const mUpper = (exam.mapel || '').toUpperCase().trim();
-          const mapelAlias = {
-            "BAHASA INDONESIA": "BIND",
-            "BAHASA INGGRIS": "BING",
-            "BAHASA ARAB": "BARAB",
-            "MATEMATIKA": "MTK",
-            "PENDIDIKAN PANCASILA": "PPKN",
-            "AL QUR'AN HADIS": "QH",
-            "AKIDAH AKHLAK": "AA",
-            "FIKIH": "FIKIH",
-            "SKI": "SKI",
-            "ILMU PENGETAHUAN ALAM DAN SOSIAL": "IPAS",
-            "IPAS": "IPAS",
-            "PJOK": "PJOK",
-            "SENI RUPA": "SENI RUPA",
-            "BACA TULIS AL QUR'AN": "BTQ"
-          };
-          const mCode = mapelAlias[mUpper] || mUpper || 'MAPEL';
-          const kelasStr = `KELAS ${exam.kelas || 'IV'}`;
-          const tpStr = `TP. ${(exam.tahun_pelajaran || '2026/2027').replace(/\//g, '-')}`;
-          const semNum = exam.semester === 'II' ? '2' : '1';
-          return `${jCode} ${mCode} ${kelasStr} ${tpStr} SEMESTER ${semNum}`;
-        }
 
         const originalTitle = document.title;
         const applyPrintTitle = () => {
@@ -5015,6 +5439,9 @@ KUNCI JAWABAN
           setTimeout(updateA4PreviewPageIndicators, 350);
         });
 
+        document.getElementById('btn-preview-dl-word')?.addEventListener('click', () => downloadExamAsWord(state.currentExam));
+        document.getElementById('btn-preview-dl-pdf')?.addEventListener('click', () => downloadExamAsPdf(state.currentExam));
+
         document.getElementById('btn-print-exam')?.addEventListener('click', () => {
           applyPrintTitle();
           window.print();
@@ -5033,6 +5460,11 @@ KUNCI JAWABAN
       // GURU MANAGEMENT EVENTS (ADMIN)
       if (state.activeMenu === 'guru') {
         document.getElementById('btn-open-add-guru')?.addEventListener('click', showAddGuruModal);
+        document.querySelectorAll('[data-impersonate-guru]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            switchToGuruAccount(btn.getAttribute('data-impersonate-guru'));
+          });
+        });
 
         document.getElementById('btn-template-guru')?.addEventListener('click', downloadGuruTemplateXlsx);
         document.getElementById('btn-export-guru')?.addEventListener('click', exportGuruToXlsx);
@@ -5281,6 +5713,11 @@ KUNCI JAWABAN
     // INITIALIZE APPLICATION BOOTSTRAP
     // ==========================================
     (async function init() {
+      try {
+        const impRaw = sessionStorage.getItem('enaskah_admin_impersonator');
+        if (impRaw) state.adminImpersonator = JSON.parse(impRaw);
+      } catch (e) {}
+
       const savedSession = loadPersistedSession();
       if (savedSession) {
         state.currentUser = savedSession;
@@ -5337,6 +5774,9 @@ KUNCI JAWABAN
         } catch (e) {}
       }
 
+      if (state.currentUser?.role === 'admin') {
+        subscribeLoginLogs();
+      }
       renderApp();
     })();
   </script>
