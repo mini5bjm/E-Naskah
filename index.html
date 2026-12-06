@@ -3978,13 +3978,27 @@ KUNCI JAWABAN
                       </span>
                       <button type="button" data-clear-stimulus="${index}" class="text-[11px] font-bold text-rose-600 hover:underline">Hapus Pengantar</button>
                     </div>
-                    <div>
-                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">Perintah Pengantar (Tebal Otomatis)</label>
-                      <input type="text" data-q-field="stimulus_judul" data-idx="${index}" value="${escapeHtml(q.stimulus_judul || '')}" placeholder="Contoh: Perhatikan gambar berikut untuk menjawab soal no ${index + 1}-${index + 3} !" class="q-input w-full px-3.5 py-2 rounded-xl border border-blue-200 bg-white text-sm font-semibold focus:outline-none focus:border-blue-600" />
+                    <div class="space-y-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <label class="text-[11px] font-semibold text-slate-600">Perintah Pengantar (Tebal Otomatis)</label>
+                        <div class="inline-flex items-center gap-1 bg-white/90 p-0.5 rounded-xl border border-blue-200/80">
+                          <button type="button" data-fmt-tag="b" data-fmt-target="stimulus_judul" data-fmt-idx="${index}" class="fmt-q-btn w-6 h-6 rounded-lg hover:bg-blue-50 text-slate-700 font-extrabold text-[11px] flex items-center justify-center transition" title="Tebalkan teks terpilih (Bold)">B</button>
+                          <button type="button" data-fmt-tag="i" data-fmt-target="stimulus_judul" data-fmt-idx="${index}" class="fmt-q-btn w-6 h-6 rounded-lg hover:bg-blue-50 text-slate-700 italic font-serif font-bold text-[11px] flex items-center justify-center transition" title="Miringkan teks terpilih (Italic)">I</button>
+                          <button type="button" data-fmt-tag="u" data-fmt-target="stimulus_judul" data-fmt-idx="${index}" class="fmt-q-btn w-6 h-6 rounded-lg hover:bg-blue-50 text-slate-700 underline font-bold text-[11px] flex items-center justify-center transition" title="Garis bawahi teks terpilih (Underline)">U</button>
+                        </div>
+                      </div>
+                      <div contenteditable="true" data-q-rich="stimulus_judul" data-idx="${index}" data-placeholder="Contoh: Perhatikan gambar berikut untuk menjawab soal no ${index + 1}-${index + 3} !" class="q-rich-input w-full min-h-[38px] px-3.5 py-2 rounded-xl border border-blue-200 bg-white text-sm font-semibold focus:outline-none focus:border-blue-600 leading-snug">${formatEditorRichHtml(q.stimulus_judul)}</div>
                     </div>
-                    <div>
-                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">Isi Teks Bacaan / Kutipan (Opsional, mendukung Arab & Latin)</label>
-                      <textarea rows="2" data-q-field="stimulus_teks" data-idx="${index}" placeholder="Tuliskan teks bacaan atau kutipan di sini jika pengantar berupa teks..." class="q-input w-full px-3.5 py-2 rounded-xl border border-blue-200 bg-white text-sm focus:outline-none focus:border-blue-600 leading-relaxed">${q.stimulus_teks || ''}</textarea>
+                    <div class="space-y-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <label class="text-[11px] font-semibold text-slate-600">Isi Teks Bacaan / Kutipan (Opsional, mendukung Arab &amp; Latin)</label>
+                        <div class="inline-flex items-center gap-1 bg-white/90 p-0.5 rounded-xl border border-blue-200/80">
+                          <button type="button" data-fmt-tag="b" data-fmt-target="stimulus_teks" data-fmt-idx="${index}" class="fmt-q-btn w-6 h-6 rounded-lg hover:bg-blue-50 text-slate-700 font-extrabold text-[11px] flex items-center justify-center transition" title="Tebalkan teks terpilih (Bold)">B</button>
+                          <button type="button" data-fmt-tag="i" data-fmt-target="stimulus_teks" data-fmt-idx="${index}" class="fmt-q-btn w-6 h-6 rounded-lg hover:bg-blue-50 text-slate-700 italic font-serif font-bold text-[11px] flex items-center justify-center transition" title="Miringkan teks terpilih (Italic)">I</button>
+                          <button type="button" data-fmt-tag="u" data-fmt-target="stimulus_teks" data-fmt-idx="${index}" class="fmt-q-btn w-6 h-6 rounded-lg hover:bg-blue-50 text-slate-700 underline font-bold text-[11px] flex items-center justify-center transition" title="Garis bawahi teks terpilih (Underline)">U</button>
+                        </div>
+                      </div>
+                      <div contenteditable="true" data-q-rich="stimulus_teks" data-idx="${index}" data-placeholder="Tuliskan teks bacaan atau kutipan di sini jika pengantar berupa teks..." class="q-rich-input w-full min-h-[76px] px-3.5 py-2 rounded-xl border border-blue-200 bg-white text-sm focus:outline-none focus:border-blue-600 leading-relaxed">${formatEditorRichHtml(q.stimulus_teks)}</div>
                     </div>
                     <div class="flex flex-wrap items-center gap-3">
                       <label class="cursor-pointer px-3.5 py-1.5 rounded-full bg-white border border-blue-200 hover:bg-blue-100 text-blue-700 text-xs font-bold flex items-center gap-1.5 transition">
@@ -4014,9 +4028,9 @@ KUNCI JAWABAN
                     </label>
                     <div class="flex items-center gap-2">
                       <div class="inline-flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-slate-200/80">
-                        <button type="button" data-fmt-tag="b" data-fmt-idx="${index}" class="fmt-q-btn w-7 h-7 rounded-lg hover:bg-white hover:shadow-sm text-slate-700 font-extrabold text-xs flex items-center justify-center transition" title="Tebalkan teks terpilih (Bold)">B</button>
-                        <button type="button" data-fmt-tag="i" data-fmt-idx="${index}" class="fmt-q-btn w-7 h-7 rounded-lg hover:bg-white hover:shadow-sm text-slate-700 italic font-serif font-bold text-xs flex items-center justify-center transition" title="Miringkan teks terpilih (Italic)">I</button>
-                        <button type="button" data-fmt-tag="u" data-fmt-idx="${index}" class="fmt-q-btn w-7 h-7 rounded-lg hover:bg-white hover:shadow-sm text-slate-700 underline font-bold text-xs flex items-center justify-center transition" title="Garis bawahi teks terpilih (Underline)">U</button>
+                        <button type="button" data-fmt-tag="b" data-fmt-target="pertanyaan" data-fmt-idx="${index}" class="fmt-q-btn w-7 h-7 rounded-lg hover:bg-white hover:shadow-sm text-slate-700 font-extrabold text-xs flex items-center justify-center transition" title="Tebalkan teks terpilih (Bold)">B</button>
+                        <button type="button" data-fmt-tag="i" data-fmt-target="pertanyaan" data-fmt-idx="${index}" class="fmt-q-btn w-7 h-7 rounded-lg hover:bg-white hover:shadow-sm text-slate-700 italic font-serif font-bold text-xs flex items-center justify-center transition" title="Miringkan teks terpilih (Italic)">I</button>
+                        <button type="button" data-fmt-tag="u" data-fmt-target="pertanyaan" data-fmt-idx="${index}" class="fmt-q-btn w-7 h-7 rounded-lg hover:bg-white hover:shadow-sm text-slate-700 underline font-bold text-xs flex items-center justify-center transition" title="Garis bawahi teks terpilih (Underline)">U</button>
                       </div>
                       <span class="hidden sm:inline text-[11px] text-emerald-600 font-semibold">Auto-RTL Arab Aktif</span>
                     </div>
@@ -6066,19 +6080,25 @@ KUNCI JAWABAN
           showToast(`Berhasil mengacak ${shuffledPg.length} soal & opsi Pilihan Ganda (kunci jawaban otomatis disesuaikan)!`);
         });
 
-        // Question Field Updates
+        // Question & Stimulus Rich Text Field Updates
         document.querySelectorAll('.q-rich-input').forEach(richEl => {
+          const richField = richEl.getAttribute('data-q-rich') || 'pertanyaan';
           richEl.addEventListener('input', () => {
             const idx = parseInt(richEl.getAttribute('data-idx'), 10);
             if (ex.questions[idx]) {
-              ex.questions[idx].pertanyaan = sanitizeQuestionHtml(richEl.innerHTML);
+              ex.questions[idx][richField] = sanitizeQuestionHtml(richEl.innerHTML);
               savePersistedUIState();
             }
           });
+          if (richField === 'stimulus_judul') {
+            richEl.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter') e.preventDefault();
+            });
+          }
           richEl.addEventListener('paste', (e) => {
             e.preventDefault();
             const text = (e.clipboardData || window.clipboardData).getData('text/plain');
-            document.execCommand('insertText', false, text);
+            document.execCommand('insertText', false, richField === 'stimulus_judul' ? text.replace(/\r?\n/g, ' ') : text);
           });
         });
 
@@ -6086,14 +6106,15 @@ KUNCI JAWABAN
           btn.addEventListener('mousedown', (e) => e.preventDefault());
           btn.addEventListener('click', () => {
             const tag = btn.getAttribute('data-fmt-tag');
+            const targetField = btn.getAttribute('data-fmt-target') || 'pertanyaan';
             const idx = parseInt(btn.getAttribute('data-fmt-idx'), 10);
-            const richEl = document.querySelector(`.q-rich-input[data-idx="${idx}"]`);
+            const richEl = document.querySelector(`.q-rich-input[data-q-rich="${targetField}"][data-idx="${idx}"]`);
             if (!richEl || !ex.questions[idx]) return;
 
             richEl.focus();
             const cmd = tag === 'b' ? 'bold' : (tag === 'i' ? 'italic' : 'underline');
             document.execCommand(cmd, false, null);
-            ex.questions[idx].pertanyaan = sanitizeQuestionHtml(richEl.innerHTML);
+            ex.questions[idx][targetField] = sanitizeQuestionHtml(richEl.innerHTML);
             savePersistedUIState();
           });
         });
