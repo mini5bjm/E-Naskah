@@ -113,7 +113,7 @@
       background: #FFFFFF;
       width: 210mm;
       min-height: 297mm;
-      padding: 8mm 10mm;
+      padding: 12mm 14mm 16mm 14mm;
       margin: 0 auto;
       box-shadow: 0 20px 40px rgba(15, 23, 42, 0.12);
       color: #000000;
@@ -133,15 +133,14 @@
       position: relative;
       background: #FFFFFF;
       width: 210mm;
-      height: 297mm;
-      padding: 8mm 10mm;
+      min-height: 297mm;
+      padding: 12mm 14mm 16mm 14mm;
       margin: 0 auto;
       box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22);
       color: #000000;
       font-family: 'Times New Roman', Times, serif;
       font-size: 11.5pt;
-      line-height: 1.4;
-      overflow: hidden;
+      line-height: 1.45;
       box-sizing: border-box;
     }
 
@@ -172,7 +171,7 @@
     .question-item {
       break-inside: avoid;
       page-break-inside: avoid;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
 
     /* Animasi Loading & Aksi Overlay */
@@ -324,7 +323,7 @@
 
       @page {
         size: A4 portrait;
-        margin: 8mm 10mm;
+        margin: 10mm 12mm;
       }
     }
   </style>
@@ -5345,7 +5344,7 @@ KUNCI JAWABAN
           ruler.remove();
 
           const padRuler = document.createElement('div');
-          padRuler.style.cssText = 'position:absolute;visibility:hidden;height:16mm;width:1px;top:0;left:0;';
+          padRuler.style.cssText = 'position:absolute;visibility:hidden;height:30mm;width:1px;top:0;left:0;';
           document.body.appendChild(padRuler);
           const padPx = padRuler.getBoundingClientRect().height || 60.5;
           padRuler.remove();
