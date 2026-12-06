@@ -3234,22 +3234,31 @@ KUNCI JAWABAN
         { id: 'bank', label: 'Bank Soal', icon: 'folder-kanban' }
       ];
 
+      const menuLabels = {
+        dashboard: 'Dashboard',
+        editor: 'Editor Soal',
+        preview: 'Pratinjau Cetak',
+        bank: 'Bank Soal',
+        guru: 'Kelola Akun Guru',
+        settings: 'Pengaturan Sistem'
+      };
+
       return `
-        <div class="min-h-screen flex bg-slate-50 pb-24 lg:pb-0">
-          <!-- FIXED LEFT SIDEBAR (DESKTOP) -->
-          <aside class="hidden lg:flex lg:w-72 lg:flex-col lg:fixed lg:inset-y-0 bg-white/95 backdrop-blur-md border-r border-slate-200/80 z-40 no-print">
-            <div class="p-6 flex items-center gap-3.5 border-b border-slate-100">
-              <div class="w-11 h-11 rounded-2xl hero-gradient text-white flex items-center justify-center shadow-md shrink-0">
+        <div class="min-h-screen flex bg-slate-100/80 pb-24 lg:pb-0">
+          <!-- EXECUTIVE DARK SIDEBAR (DESKTOP) -->
+          <aside class="hidden lg:flex lg:w-72 lg:flex-col lg:fixed lg:inset-y-0 bg-slate-900 text-slate-300 border-r border-slate-800 z-40 no-print">
+            <div class="p-6 flex items-center gap-3.5 border-b border-slate-800/80">
+              <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-blue-600/30 shrink-0">
                 <i data-lucide="book-open" class="w-5 h-5"></i>
               </div>
               <div class="overflow-hidden">
-                <div class="font-extrabold text-slate-900 text-base truncate">E-Naskah Soal</div>
-                <div class="text-xs text-blue-600 font-semibold truncate">${state.kop.nama_madrasah}</div>
+                <div class="font-extrabold text-white text-base tracking-tight truncate">E-Naskah Soal</div>
+                <div class="text-[11px] text-blue-400 font-semibold truncate">${escapeHtml(state.kop.nama_madrasah)}</div>
               </div>
             </div>
 
             <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
-              <div class="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Menu Utama</div>
+              <div class="px-3 mb-2.5 text-[10px] font-bold uppercase tracking-widest text-slate-500">Navigasi Utama</div>
               ${menus.map(m => {
         const active = state.activeMenu === m.id;
         if (m.id === 'settings') {
@@ -3261,7 +3270,7 @@ KUNCI JAWABAN
           ];
           return `
                   <div class="space-y-1">
-                    <button type="button" id="nav-settings-toggle" class="w-full flex items-center justify-between px-4 py-3 rounded-full text-sm font-semibold transition-all ${active ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}">
+                    <button type="button" id="nav-settings-toggle" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${active ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25' : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'}">
                       <span class="flex items-center gap-3.5">
                         <i data-lucide="${m.icon}" class="w-4 h-4"></i>
                         <span>${m.label}</span>
@@ -3269,11 +3278,11 @@ KUNCI JAWABAN
                       <i data-lucide="${subOpen ? 'chevron-down' : 'chevron-right'}" class="w-4 h-4 opacity-80"></i>
                     </button>
                     ${subOpen ? `
-                      <div class="ml-5 pl-3 border-l-2 border-slate-200 space-y-1 py-1">
+                      <div class="ml-5 pl-3 border-l border-slate-700/80 space-y-1 py-1">
                         ${subItems.map(sub => {
                           const subActive = active && (state.settingsTab || 'kop') === sub.id;
                           return `
-                            <button type="button" data-sidebar-settings-tab="${sub.id}" class="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all ${subActive ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}">
+                            <button type="button" data-sidebar-settings-tab="${sub.id}" class="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${subActive ? 'bg-slate-800 text-blue-400' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'}">
                               <i data-lucide="${sub.icon}" class="w-3.5 h-3.5"></i>
                               <span>${sub.label}</span>
                             </button>
@@ -3285,7 +3294,7 @@ KUNCI JAWABAN
                 `;
         }
         return `
-                  <button data-nav="${m.id}" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-full text-sm font-semibold transition-all ${active ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}">
+                  <button data-nav="${m.id}" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${active ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25' : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'}">
                     <i data-lucide="${m.icon}" class="w-4 h-4"></i>
                     <span>${m.label}</span>
                   </button>
@@ -3294,28 +3303,28 @@ KUNCI JAWABAN
             </nav>
 
             <!-- User Profile Card -->
-            <div class="p-4 m-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+            <div class="p-4 m-4 rounded-2xl bg-slate-800/70 border border-slate-700/70">
               <div class="flex items-center gap-3 mb-3">
-                <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-sm shrink-0">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-bold flex items-center justify-center text-sm shrink-0 shadow-sm">
                   ${state.currentUser.name.charAt(0).toUpperCase()}
                 </div>
                 <div class="overflow-hidden">
-                  <div class="text-xs font-bold text-slate-900 truncate">${state.currentUser.name}</div>
-                  <div class="text-[11px] text-slate-500">${state.currentUser.role === 'admin' ? 'Admin Madrasah' : getGuruJenisLabel(state.currentUser)}</div>
+                  <div class="text-xs font-bold text-white truncate">${escapeHtml(state.currentUser.name)}</div>
+                  <div class="text-[11px] text-slate-400">${state.currentUser.role === 'admin' ? 'Admin Madrasah' : getGuruJenisLabel(state.currentUser)}</div>
                 </div>
               </div>
               ${isAdmin ? `
-                <button id="btn-switch-to-guru" class="w-full mb-2 py-2 px-3 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+                <button id="btn-switch-to-guru" class="w-full mb-2 py-2 px-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
                   <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
                   <span>Beralih ke Akun Guru</span>
                 </button>
               ` : state.adminImpersonator ? `
-                <button id="btn-return-to-admin" class="w-full mb-2 py-2 px-3 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+                <button id="btn-return-to-admin" class="w-full mb-2 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
                   <i data-lucide="shield" class="w-3.5 h-3.5"></i>
                   <span>Kembali ke Mode Admin</span>
                 </button>
               ` : ''}
-              <button id="btn-logout-desktop" class="w-full py-2 px-3 rounded-full border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+              <button id="btn-logout-desktop" class="w-full py-2 px-3 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
                 <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                 <span>Keluar Sistem</span>
               </button>
@@ -3327,21 +3336,41 @@ KUNCI JAWABAN
             ${menus.map(m => {
         const active = state.activeMenu === m.id;
         return `
-                <button data-nav="${m.id}" class="nav-btn flex flex-col items-center justify-center py-1.5 px-3 rounded-full transition-all ${active ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">
+                <button data-nav="${m.id}" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-full text-[10px] font-semibold transition ${active ? 'bg-blue-600 text-white' : 'text-slate-300'}">
                   <i data-lucide="${m.icon}" class="w-4 h-4"></i>
-                  <span class="text-[10px] font-semibold mt-0.5">${m.label.split(' ')[0]}</span>
+                  <span>${m.label.split(' ')[0]}</span>
                 </button>
               `;
       }).join('')}
-            <button id="btn-logout-mobile" class="flex flex-col items-center justify-center py-1.5 px-3 rounded-full text-rose-400 hover:text-rose-300">
+            <button id="btn-logout-mobile" class="flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-full text-[10px] font-semibold text-rose-300">
               <i data-lucide="log-out" class="w-4 h-4"></i>
-              <span class="text-[10px] font-semibold mt-0.5">Keluar</span>
+              <span>Keluar</span>
             </button>
           </nav>
 
-          <!-- MAIN WORKSPACE AREA -->
-          <main class="flex-1 lg:pl-72 w-full">
-            ${contentHtml}
+          <!-- MAIN CONTENT CANVAS -->
+          <main class="flex-1 lg:pl-72 min-w-0 flex flex-col">
+            <!-- Sticky Topbar -->
+            <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-6 lg:px-10 py-3 flex items-center justify-between gap-4 no-print">
+              <div class="flex items-center gap-2.5 text-xs">
+                <span class="font-bold text-slate-400">E-Naskah</span>
+                <span class="text-slate-300">/</span>
+                <span class="font-extrabold text-slate-800">${menuLabels[state.activeMenu] || 'Beranda'}</span>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold ${IS_PREVIEW ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
+                  <span class="w-1.5 h-1.5 rounded-full ${IS_PREVIEW ? 'bg-amber-500' : 'bg-emerald-500'}"></span>
+                  ${IS_PREVIEW ? 'Mode Lokal' : 'Cloud Terhubung'}
+                </span>
+                <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">
+                  ${isAdmin ? 'Admin' : escapeHtml(getGuruJenisLabel(state.currentUser))}
+                </span>
+              </div>
+            </header>
+
+            <div class="flex-1">
+              ${contentHtml}
+            </div>
           </main>
         </div>
       `;
