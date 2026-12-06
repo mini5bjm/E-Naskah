@@ -3897,6 +3897,20 @@ KUNCI JAWABAN
         ex.judul_ujian = ex.judul_ujian.replace(/\s*\((ASAS|ASTS|ASAT|UM)\)\s*$/i, '').trim();
       }
 
+      const addQuestionTypes = [
+        { type: 'PG', label: '+ Pilihan Ganda', cls: 'bg-blue-600 hover:bg-blue-700' },
+        { type: 'BS', label: '+ Benar / Salah', cls: 'bg-sky-600 hover:bg-sky-700' },
+        { type: 'MENJODOHKAN', label: '+ Menjodohkan', cls: 'bg-amber-600 hover:bg-amber-700' },
+        { type: 'ISIAN', label: '+ Isian Singkat', cls: 'bg-emerald-600 hover:bg-emerald-700' },
+        { type: 'URAIAN', label: '+ Uraian / Esai', cls: 'bg-violet-600 hover:bg-violet-700' }
+      ];
+      const renderAddTypeButtonsHtml = (insertAt = null, compact = false) => addQuestionTypes.map(item => `
+        <button type="button" data-add-type="${item.type}" ${insertAt !== null ? `data-insert-at="${insertAt}"` : ''} class="add-q-btn ${compact ? 'px-3 py-1.5 text-[11px]' : 'px-4 py-2.5 text-xs'} rounded-full ${item.cls} text-white font-bold shadow-sm flex items-center gap-1.5 transition">
+          <i data-lucide="plus-circle" class="${compact ? 'w-3.5 h-3.5' : 'w-4 h-4'}"></i>
+          <span>${item.label}</span>
+        </button>
+      `).join('');
+
       return `
         <div class="max-w-5xl mx-auto p-6 lg:p-10">
           <!-- Top Action Bar (Tombol unik khusus Editor Soal) -->
@@ -4115,31 +4129,27 @@ KUNCI JAWABAN
                   </div>
                 `}
               </div>
+              ${index < ex.questions.length - 1 ? `
+                <div class="insert-between-wrap py-1" data-insert-wrap="${index}">
+                  <div class="relative flex items-center justify-center">
+                    <div class="w-full border-t border-dashed border-slate-200"></div>
+                    <button type="button" data-toggle-insert="${index}" class="relative z-10 mx-3 px-3.5 py-1 rounded-full bg-slate-50 hover:bg-blue-50 text-slate-500 hover:text-blue-700 border border-slate-200 hover:border-blue-300 text-[11px] font-bold flex items-center gap-1.5 shadow-sm transition whitespace-nowrap">
+                      <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                      <span>Tambah Soal di Sini</span>
+                    </button>
+                    <div class="w-full border-t border-dashed border-slate-200"></div>
+                  </div>
+                  <div id="insert-picker-${index}" class="insert-picker-box hidden mt-2.5 p-3 rounded-2xl bg-blue-50/70 border border-dashed border-blue-300 flex flex-wrap items-center justify-center gap-2">
+                    ${renderAddTypeButtonsHtml(index + 1, true)}
+                  </div>
+                </div>
+              ` : ''}
             `).join('')}
           </div>
 
           <!-- Tombol Tambah Butir Soal Cepat -->
           <div class="bg-white rounded-3xl p-5 border-2 border-dashed border-blue-200 flex flex-wrap items-center justify-center gap-2.5">
-            <button type="button" data-add-type="PG" class="add-q-btn px-4 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
-              <i data-lucide="plus-circle" class="w-4 h-4"></i>
-              <span>+ Pilihan Ganda</span>
-            </button>
-            <button type="button" data-add-type="BS" class="add-q-btn px-4 py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
-              <i data-lucide="plus-circle" class="w-4 h-4"></i>
-              <span>+ Benar / Salah</span>
-            </button>
-            <button type="button" data-add-type="MENJODOHKAN" class="add-q-btn px-4 py-2.5 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
-              <i data-lucide="plus-circle" class="w-4 h-4"></i>
-              <span>+ Menjodohkan</span>
-            </button>
-            <button type="button" data-add-type="ISIAN" class="add-q-btn px-4 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
-              <i data-lucide="plus-circle" class="w-4 h-4"></i>
-              <span>+ Isian Singkat</span>
-            </button>
-            <button type="button" data-add-type="URAIAN" class="add-q-btn px-4 py-2.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
-              <i data-lucide="plus-circle" class="w-4 h-4"></i>
-              <span>+ Uraian / Esai</span>
-            </button>
+            ${renderAddTypeButtonsHtml(null, false)}
           </div>
         </div>
       `;
@@ -6325,12 +6335,25 @@ KUNCI JAWABAN
           });
         });
 
-        // Add Question Button
+        // Toggle inline "Tambah Soal di Sini" picker between cards
+        document.querySelectorAll('[data-toggle-insert]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = btn.getAttribute('data-toggle-insert');
+            const targetPicker = document.getElementById(`insert-picker-${idx}`);
+            if (!targetPicker) return;
+            const willOpen = targetPicker.classList.contains('hidden');
+            document.querySelectorAll('.insert-picker-box').forEach(box => box.classList.add('hidden'));
+            if (willOpen) targetPicker.classList.remove('hidden');
+          });
+        });
+
+        // Add Question Button (supports both end-of-list append and mid-list insertion)
         document.querySelectorAll('.add-q-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             const type = btn.getAttribute('data-add-type');
+            const insertAtAttr = btn.getAttribute('data-insert-at');
             const opsiDefault = ex.kelas === "I" ? 2 : (ex.kelas === "II" || ex.kelas === "III") ? 3 : 4;
-            ex.questions.push({
+            const newQ = {
               nomor: ex.questions.length + 1,
               bagian: type,
               pertanyaan: "",
@@ -6340,8 +6363,27 @@ KUNCI JAWABAN
               opsi: { A: "", B: "", C: "", D: "" },
               pasangan: "",
               kunci_jawaban: ""
-            });
+            };
+
+            let targetIdx = ex.questions.length;
+            if (insertAtAttr !== null) {
+              targetIdx = Math.max(0, Math.min(ex.questions.length, parseInt(insertAtAttr, 10)));
+              ex.questions.splice(targetIdx, 0, newQ);
+            } else {
+              ex.questions.push(newQ);
+            }
+            ex.questions.forEach((item, i) => { item.nomor = i + 1; });
+            savePersistedUIState();
             renderApp();
+
+            requestAnimationFrame(() => {
+              const card = document.querySelector(`[data-q-index="${targetIdx}"]`);
+              if (card) {
+                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                const firstInput = card.querySelector('.q-rich-input');
+                if (firstInput) firstInput.focus();
+              }
+            });
           });
         });
 
