@@ -329,6 +329,33 @@
         size: A4 portrait;
         margin: 8mm 12mm;
       }
+
+      body.printing-bank-pdf #app-root {
+        display: none !important;
+      }
+
+      body.printing-bank-pdf #bank-pdf-print-host {
+        display: block !important;
+        position: static !important;
+        left: auto !important;
+        top: auto !important;
+        width: 100% !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+        background: #FFFFFF !important;
+        z-index: auto !important;
+      }
+    }
+
+    #bank-pdf-print-host {
+      position: fixed;
+      left: -20000px;
+      top: 0;
+      width: 210mm;
+      opacity: 0;
+      pointer-events: none;
+      z-index: -1;
     }
   </style>
 </head>
@@ -1721,7 +1748,54 @@ KUNCI JAWABAN
       return `${jCode} ${mCode} ${kelasStr} ${tpStr} SEMESTER ${semNum}`;
     }
 
-    function buildExamSheetInnerHtml(ex, includeAnswerKey = false) {
+    const wordImageDimCache = {};
+    async function measureImageDimensions(src) {
+      if (!src) return null;
+      if (wordImageDimCache[src]) return wordImageDimCache[src];
+      const existing = Array.from(document.querySelectorAll('img')).find(
+        img => img.getAttribute('src') === src && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0
+      );
+      if (existing) {
+        const dim = { w: existing.naturalWidth, h: existing.naturalHeight };
+        wordImageDimCache[src] = dim;
+        return dim;
+      }
+      return new Promise(resolve => {
+        const probe = new Image();
+        let settled = false;
+        const finish = (dim) => {
+          if (settled) return;
+          settled = true;
+          if (dim) wordImageDimCache[src] = dim;
+          resolve(dim);
+        };
+        const timer = setTimeout(() => finish(null), 2500);
+        probe.onload = () => {
+          clearTimeout(timer);
+          finish(probe.naturalWidth > 0 && probe.naturalHeight > 0
+            ? { w: probe.naturalWidth, h: probe.naturalHeight }
+            : null);
+        };
+        probe.onerror = () => {
+          clearTimeout(timer);
+          finish(null);
+        };
+        probe.src = src;
+      });
+    }
+
+    function formatWordContainedImageAttrs(src, imgDimMap, maxW, maxH, extraStyle = '') {
+      const dim = imgDimMap && imgDimMap[src];
+      if (dim && dim.w > 0 && dim.h > 0) {
+        const scale = Math.min(maxW / dim.w, maxH / dim.h, 1);
+        const w = Math.max(16, Math.round(dim.w * scale));
+        const h = Math.max(16, Math.round(dim.h * scale));
+        return `width="${w}" height="${h}" style="width: ${w}px; height: ${h}px;${extraStyle}"`;
+      }
+      return `width="${maxW}" style="max-width: ${maxW}px; max-height: ${maxH}px;${extraStyle}"`;
+    }
+
+    function buildExamSheetInnerHtml(ex, includeAnswerKey = false, imgDimMap = {}) {
       const questions = ex.questions || [];
       let counter = 1;
       const numberQuestions = (list) => list.map(q => ({ ...q, displayNo: counter++ }));
@@ -1752,7 +1826,7 @@ KUNCI JAWABAN
             <tr><td style="padding: 6pt;">
               ${q.stimulus_judul ? `<div style="font-weight: bold; margin-bottom: 4pt;">${formatMixedText(q.stimulus_judul)}</div>` : ''}
               ${q.stimulus_teks ? `<div style="margin-bottom: 4pt; text-align: justify;">${formatMixedText(q.stimulus_teks)}</div>` : ''}
-              ${q.stimulus_gambar ? `<div style="margin: 4pt 0;"><img src="${q.stimulus_gambar}" width="240" style="max-height: 130px; width: auto;" /></div>` : ''}
+              ${q.stimulus_gambar ? `<div style="margin: 4pt 0;"><img src="${q.stimulus_gambar}" ${formatWordContainedImageAttrs(q.stimulus_gambar, imgDimMap, 240, 130)} /></div>` : ''}
             </td></tr>
           </table>
         `;
@@ -1760,8 +1834,19 @@ KUNCI JAWABAN
 
       const opsiLabel = (ex.kelas === "I") ? "A atau B" : (ex.kelas === "II" || ex.kelas === "III") ? "A, B, atau C" : "A, B, C, atau D";
 
+      const kopDim = imgDimMap && state.kop.banner_url ? imgDimMap[state.kop.banner_url] : null;
+      const targetWordWidthCm = 18;
+      const targetWordWidthPx = 680;
+      let kopImgSizeAttrs = `width="${targetWordWidthPx}" style="width: ${targetWordWidthCm}cm; display: block; margin: 0;"`;
+      if (kopDim && kopDim.w > 0 && kopDim.h > 0) {
+        const ratio = kopDim.h / kopDim.w;
+        const hPx = Math.max(20, Math.round(targetWordWidthPx * ratio));
+        const hCm = (targetWordWidthCm * ratio).toFixed(2);
+        kopImgSizeAttrs = `width="${targetWordWidthPx}" height="${hPx}" style="width: ${targetWordWidthCm}cm; height: ${hCm}cm; display: block; margin: 0;"`;
+      }
+
       const kopHtml = (state.kop.mode !== 'text' && state.kop.banner_url)
-        ? `<table style="width: 18cm; table-layout: fixed; margin: 0; border-collapse: collapse;"><tr><td style="width: 18cm; padding: 0; text-align: center; line-height: 100%;"><img src="${state.kop.banner_url}" width="680" style="width: 18cm; height: auto; display: block; margin: 0;" /></td></tr></table>`
+        ? `<table style="width: 18cm; table-layout: fixed; margin: 0; border-collapse: collapse;"><tr><td style="width: 18cm; padding: 0; text-align: center; line-height: 100%; mso-line-height-rule: exactly;"><img src="${state.kop.banner_url}" ${kopImgSizeAttrs} /></td></tr></table>`
         : `<table style="width: 18cm; table-layout: fixed; border-bottom: 2.5pt solid #000; margin-bottom: 0pt; border-collapse: collapse;">
              <tr>
                ${state.kop.logo_base64 ? `<td style="width: 60pt; text-align: center; vertical-align: middle; padding-bottom: 4pt;"><img src="${state.kop.logo_base64}" width="55" height="55" /></td>` : ''}
@@ -1794,7 +1879,7 @@ KUNCI JAWABAN
           const img = q.opsi_gambar?.[opt];
           return `<td style="width: ${widthPct}; vertical-align: top; padding: 0pt 6pt 0pt 0; word-wrap: break-word;">
             <span>${opt}.</span> ${formatMixedText(t)}
-            ${img ? `<div style="margin-top: 3pt;"><img src="${img}" height="95" style="height: 95px; width: auto; border: 0.75pt solid #94a3b8;" /></div>` : ''}
+            ${img ? `<div style="margin-top: 3pt;"><img src="${img}" ${formatWordContainedImageAttrs(img, imgDimMap, 140, 95, ' border: 0.75pt solid #94a3b8;')} /></div>` : ''}
           </td>`;
         };
 
@@ -1824,7 +1909,7 @@ KUNCI JAWABAN
               <td style="width: 22pt; vertical-align: top;">${q.displayNo}.</td>
               <td style="vertical-align: top; word-wrap: break-word;">
                 <div>${formatMixedText(q.pertanyaan)}</div>
-                ${q.gambar_base64 ? `<div style="margin: 4pt 0;"><img src="${q.gambar_base64}" width="180" style="max-height: 110px; width: auto;" /></div>` : ''}
+                ${q.gambar_base64 ? `<div style="margin: 4pt 0;"><img src="${q.gambar_base64}" ${formatWordContainedImageAttrs(q.gambar_base64, imgDimMap, 180, 110)} /></div>` : ''}
                 ${renderPgOptionsTable(q)}
               </td>
             </tr>
@@ -1904,10 +1989,25 @@ KUNCI JAWABAN
       `;
     }
 
-    function downloadExamAsWord(exam) {
+    async function downloadExamAsWord(exam) {
       if (!exam) return;
       const fileName = formatPrintFilename(exam) + '.doc';
-      const innerHtml = buildExamSheetInnerHtml(exam, false);
+      const imgSources = new Set();
+      if (state.kop.mode !== 'text' && state.kop.banner_url) imgSources.add(state.kop.banner_url);
+      (exam.questions || []).forEach(q => {
+        if (q.stimulus_gambar) imgSources.add(q.stimulus_gambar);
+        if (q.gambar_base64) imgSources.add(q.gambar_base64);
+        if (q.opsi_gambar) {
+          Object.values(q.opsi_gambar).forEach(src => { if (src) imgSources.add(src); });
+        }
+      });
+      const imgDimMap = {};
+      await Promise.all(Array.from(imgSources).map(async (src) => {
+        const dim = await measureImageDimensions(src);
+        if (dim) imgDimMap[src] = dim;
+      }));
+
+      const innerHtml = buildExamSheetInnerHtml(exam, false, imgDimMap);
       const docHtml = `
         <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
         <head>
@@ -1935,6 +2035,153 @@ KUNCI JAWABAN
       a.remove();
       URL.revokeObjectURL(url);
       showToast(`File Word "${fileName}" berhasil diunduh!`);
+    }
+
+    const DEFAULT_DOCUMENT_TITLE = document.title;
+    function paginateA4SheetElement(sheet, badge = null) {
+      if (!sheet || sheet.dataset.paginated === 'true') return;
+
+      const ruler = document.createElement('div');
+      ruler.style.cssText = 'position:absolute;visibility:hidden;height:297mm;width:1px;top:0;left:0;';
+      document.body.appendChild(ruler);
+      const a4HeightPx = ruler.getBoundingClientRect().height || 1122.5;
+      ruler.remove();
+
+      const padRuler = document.createElement('div');
+      padRuler.style.cssText = 'position:absolute;visibility:hidden;height:18mm;width:1px;top:0;left:0;';
+      document.body.appendChild(padRuler);
+      const padPx = padRuler.getBoundingClientRect().height || 68;
+      padRuler.remove();
+
+      const maxContentPx = a4HeightPx - padPx;
+
+      sheet.style.minHeight = '0px';
+      const totalContentH = sheet.scrollHeight;
+      if (totalContentH <= a4HeightPx + 4) {
+        sheet.classList.remove('exam-sheet');
+        sheet.classList.add('exam-pages-stack');
+        const singlePage = document.createElement('div');
+        singlePage.className = 'exam-page';
+        while (sheet.firstChild) singlePage.appendChild(sheet.firstChild);
+        const pBadge = document.createElement('div');
+        pBadge.className = 'exam-page-badge no-print';
+        pBadge.textContent = 'Halaman 1 / 1';
+        singlePage.appendChild(pBadge);
+        sheet.appendChild(singlePage);
+        sheet.dataset.paginated = 'true';
+        if (badge) {
+          badge.innerHTML = `<i data-lucide="file-text" class="w-3.5 h-3.5"></i><span>A4 Portrait • 1 Halaman</span>`;
+          if (window.lucide) lucide.createIcons();
+        }
+        return;
+      }
+
+      const topChildren = Array.from(sheet.children);
+      sheet.classList.remove('exam-sheet');
+      sheet.classList.add('exam-pages-stack');
+      sheet.innerHTML = '';
+
+      const pages = [];
+      function createPage() {
+        const page = document.createElement('div');
+        page.className = 'exam-page';
+        const inner = document.createElement('div');
+        inner.className = 'exam-page-inner';
+        page.appendChild(inner);
+        sheet.appendChild(page);
+        pages.push({ page, inner });
+        return { page, inner };
+      }
+
+      let cur = createPage();
+
+      topChildren.forEach(node => {
+        const isPgCols = node.classList && (node.classList.contains('exam-columns-2') || node.classList.contains('exam-columns-1'));
+        if (isPgCols) {
+          const colClass = node.classList.contains('exam-columns-2') ? 'exam-columns-2' : 'exam-columns-1';
+          let colWrap = document.createElement('div');
+          colWrap.className = colClass;
+          cur.inner.appendChild(colWrap);
+
+          const items = Array.from(node.children);
+          items.forEach(item => {
+            colWrap.appendChild(item);
+            if (cur.inner.scrollHeight > maxContentPx && colWrap.children.length > 1) {
+              colWrap.removeChild(item);
+              cur = createPage();
+              colWrap = document.createElement('div');
+              colWrap.className = colClass;
+              cur.inner.appendChild(colWrap);
+              colWrap.appendChild(item);
+            }
+          });
+        } else {
+          cur.inner.appendChild(node);
+          if (cur.inner.scrollHeight > maxContentPx && cur.inner.children.length > 1) {
+            cur.inner.removeChild(node);
+            cur = createPage();
+            cur.inner.appendChild(node);
+          }
+        }
+      });
+
+      pages.forEach((p, idx) => {
+        const pBadge = document.createElement('div');
+        pBadge.className = 'exam-page-badge no-print';
+        pBadge.textContent = `Halaman ${idx + 1} / ${pages.length}`;
+        p.page.appendChild(pBadge);
+      });
+      sheet.dataset.paginated = 'true';
+
+      if (badge) {
+        badge.innerHTML = `<i data-lucide="file-text" class="w-3.5 h-3.5"></i><span>A4 Portrait • ${pages.length} Halaman</span>`;
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    async function waitSheetImagesReady(containerEl, timeoutMs = 2000) {
+      if (!containerEl) return;
+      const imgs = Array.from(containerEl.querySelectorAll('img')).filter(img => !img.complete);
+      if (!imgs.length) return;
+      await Promise.race([
+        Promise.all(imgs.map(img => new Promise(res => {
+          img.addEventListener('load', res, { once: true });
+          img.addEventListener('error', res, { once: true });
+        }))),
+        new Promise(res => setTimeout(res, timeoutMs))
+      ]);
+    }
+
+    let activeBankPdfCleanup = null;
+    async function downloadExamAsPdf(exam) {
+      if (!exam) return;
+      if (typeof activeBankPdfCleanup === 'function') activeBankPdfCleanup();
+
+      const host = document.createElement('div');
+      host.id = 'bank-pdf-print-host';
+      host.innerHTML = `<div class="exam-sheet">${renderExamSheetInnerHtml(exam, false)}</div>`;
+      document.body.appendChild(host);
+
+      const sheet = host.firstElementChild;
+      await waitSheetImagesReady(sheet, 2000);
+      paginateA4SheetElement(sheet, null);
+
+      const filenameTitle = formatPrintFilename(exam);
+      document.title = filenameTitle;
+      document.body.classList.add('printing-bank-pdf');
+
+      const cleanup = () => {
+        document.body.classList.remove('printing-bank-pdf');
+        if (host.parentNode) host.remove();
+        document.title = DEFAULT_DOCUMENT_TITLE;
+        window.removeEventListener('afterprint', cleanup);
+        activeBankPdfCleanup = null;
+      };
+      activeBankPdfCleanup = cleanup;
+      window.addEventListener('afterprint', cleanup);
+
+      showToast(`Siapkan dialog Simpan PDF: "${filenameTitle}.pdf"`);
+      window.print();
     }
 
     async function recordLoginHistory(user) {
@@ -3871,6 +4118,344 @@ KUNCI JAWABAN
     // ==========================================
     // RENDER: MENU 3 - PRATINJAU & CETAK BLANKO (SESUAI PDF MI NURUL ISLAM)
     // ==========================================
+    function renderExamSheetInnerHtml(ex, includeAnswerKey = false) {
+      if (!ex) return '';
+      const pgQuestions = ex.questions.filter(q => q.bagian === 'PG');
+      const bsQuestions = ex.questions.filter(q => q.bagian === 'BS');
+      const matchQuestions = ex.questions.filter(q => q.bagian === 'MENJODOHKAN');
+      const isianQuestions = ex.questions.filter(q => q.bagian === 'ISIAN');
+      const uraianQuestions = ex.questions.filter(q => q.bagian === 'URAIAN');
+
+      let runningNumber = 1;
+      const numberedPG = pgQuestions.map(q => ({ ...q, displayNo: runningNumber++ }));
+      const numberedBS = bsQuestions.map(q => ({ ...q, displayNo: runningNumber++ }));
+      const numberedMatch = matchQuestions.map(q => ({ ...q, displayNo: runningNumber++ }));
+      const numberedIsian = isianQuestions.map(q => ({ ...q, displayNo: runningNumber++ }));
+      const numberedUraian = uraianQuestions.map(q => ({ ...q, displayNo: runningNumber++ }));
+
+      let shuffledMatchChoices = [];
+      if (numberedMatch.length > 0) {
+        const rawChoices = numberedMatch.map((q, idx) => {
+          const text = (q.pasangan || q.kunci_jawaban || '').trim();
+          let hash = 0;
+          const seed = `${ex.id || 'exam'}_${idx}_${text}`;
+          for (let c = 0; c < seed.length; c++) {
+            hash = ((hash << 5) - hash) + seed.charCodeAt(c);
+            hash |= 0;
+          }
+          return { origIdx: idx, text, sortKey: hash };
+        });
+        shuffledMatchChoices = [...rawChoices].sort((a, b) => a.sortKey - b.sortKey);
+        if (shuffledMatchChoices.length > 1 && shuffledMatchChoices.every((item, idx) => item.origIdx === idx)) {
+          shuffledMatchChoices.push(shuffledMatchChoices.shift());
+        }
+        shuffledMatchChoices = shuffledMatchChoices.map((item, pos) => {
+          const letter = pos < 26 ? String.fromCharCode(65 + pos) : `A${pos - 25}`;
+          return { ...item, letter };
+        });
+        numberedMatch.forEach((q, idx) => {
+          const found = shuffledMatchChoices.find(c => c.origIdx === idx);
+          q.matchedLetter = found ? found.letter : '-';
+        });
+      }
+
+      const activeSections = [];
+      if (numberedPG.length > 0) activeSections.push('PG');
+      if (numberedBS.length > 0) activeSections.push('BS');
+      if (numberedMatch.length > 0) activeSections.push('MENJODOHKAN');
+      if (numberedIsian.length > 0) activeSections.push('ISIAN');
+      if (numberedUraian.length > 0) activeSections.push('URAIAN');
+
+      const hasMultipleSections = activeSections.length > 1;
+      const getSectionPrefix = (type) => {
+        if (!hasMultipleSections) return '';
+        const idx = activeSections.indexOf(type);
+        return idx >= 0 ? `<span>${String.fromCharCode(65 + idx)}.</span>` : '';
+      };
+
+      const renderQuestionStimulus = (q) => {
+        if (!q.stimulus_judul && !q.stimulus_teks && !q.stimulus_gambar) return '';
+        return `
+          <div class="question-item" style="margin-top: 6px; margin-bottom: 6px; break-after: avoid;">
+            ${q.stimulus_judul ? `<div style="font-weight: bold; margin-bottom: 4px;">${formatMixedText(q.stimulus_judul)}</div>` : ''}
+            ${q.stimulus_teks ? `<div style="margin-bottom: 4px; text-align: justify;">${formatMixedText(q.stimulus_teks)}</div>` : ''}
+            ${q.stimulus_gambar ? `
+              <div style="margin: 4px 0;">
+                <img src="${q.stimulus_gambar}" style="max-height: 140px; max-width: 100%; object-fit: contain; border: 0.5pt solid #cbd5e1; border-radius: 6px; padding: 2px;" />
+              </div>
+            ` : ''}
+          </div>
+        `;
+      };
+
+      const opsiLabel = (ex.kelas === "I") ? "A atau B" : (ex.kelas === "II" || ex.kelas === "III") ? "A, B, atau C" : "A, B, C, atau D";
+
+      return `
+        ${state.kop.mode !== 'text' && state.kop.banner_url ? `
+          <div style="margin-bottom: 5px; width: 100%;">
+            <img 
+              id="preview-kop-banner-img"
+              src="${state.kop.banner_url}" 
+              onerror="this.onerror=null; this.src='https://drive.google.com/uc?export=view&id=1Z_IWdYKY8cnPM69HzzUedxLD90tXEOzc';"
+              alt="Kop Madrasah" 
+              style="width: 100%; height: auto; display: block; margin: 0;" 
+            />
+          </div>
+        ` : `
+          <div style="border-bottom: 2.5pt solid #000; padding-bottom: 5px; margin-bottom: 6px; display: flex; align-items: center; gap: 12px;">
+            <div style="width: 64px; height: 64px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;">
+              ${state.kop.logo_base64 ? `
+                <img src="${state.kop.logo_base64}" alt="Logo" style="max-width: 64px; max-height: 64px; object-fit: contain;" />
+              ` : `
+                <svg viewBox="0 0 100 100" style="width: 60px; height: 60px;">
+                  <polygon points="50,5 63,20 85,20 85,42 98,55 85,68 85,90 63,90 50,98 37,90 15,90 15,68 2,55 15,42 15,20 37,20" fill="none" stroke="#000" stroke-width="3"/>
+                  <circle cx="50" cy="52" r="28" fill="none" stroke="#000" stroke-width="2"/>
+                  <text x="50" y="57" font-size="16" font-weight="bold" text-anchor="middle" fill="#000">MI</text>
+                </svg>
+              `}
+            </div>
+            <div style="text-align: center; flex: 1;">
+              <div style="font-size: 11pt; font-weight: bold; letter-spacing: 0.3px;">${state.kop.kementerian}</div>
+              <div style="font-size: 13.5pt; font-weight: bold; letter-spacing: 0.5px;">${state.kop.nama_madrasah}</div>
+              <div style="font-size: 7.5pt; font-weight: bold; margin-top: 1px;">${state.kop.akta_akreditasi}</div>
+              <div style="font-size: 8pt; font-style: italic; margin-top: 1px;">${state.kop.alamat_kontak}</div>
+            </div>
+          </div>
+        `}
+
+        <div style="text-align: center; font-weight: bold; font-size: 12pt; line-height: 1.3; margin-bottom: 6px;">
+          <div>${escapeHtml(ex.judul_ujian)}</div>
+          <div>MATA PELAJARAN : ${escapeHtml((ex.mapel || '').toUpperCase())}</div>
+          <div>KELAS ${escapeHtml(ex.kelas)} SEMESTER ${escapeHtml(ex.semester)} TAHUN PELAJARAN ${escapeHtml(ex.tahun_pelajaran)}</div>
+        </div>
+
+        <div style="border-top: 1pt solid #000; border-bottom: 1.5pt solid #000; padding: 4px 0; margin-bottom: 7px; font-weight: bold; font-size: 11pt; display: flex; justify-content: space-between;">
+          <span>Nama : ......................................................................................</span>
+          <span>No. Absen : ...............</span>
+        </div>
+
+        ${numberedPG.length > 0 ? `
+          <div id="pg-instruction-heading" style="font-weight: bold; margin-bottom: 6px; display: flex; gap: 6px;">
+            ${getSectionPrefix('PG')}
+            <span>Berilah tanda silang (x) pada salah satu huruf ${opsiLabel} yang kamu anggap benar!</span>
+          </div>
+          <div class="${ex.jumlah_kolom === 2 ? 'exam-columns-2' : 'exam-columns-1'}">
+            ${numberedPG.map(q => {
+        const opts = ['A', 'B', 'C', 'D'].slice(0, q.opsi_jumlah || 4);
+        const maxOptLen = Math.max(...opts.map(k => (q.opsi?.[k] || '').trim().length));
+        const hasArabicOpt = opts.some(k => /[\u0600-\u06FF]/.test(q.opsi?.[k] || ''));
+        const hasImgOpt = opts.some(k => Boolean(q.opsi_gambar?.[k]));
+
+        let layoutMode = q.opsi_layout || 'auto';
+        if (layoutMode === 'auto') {
+          if (hasImgOpt) {
+            layoutMode = opts.length === 3 ? 'horizontal' : 'grid2';
+          } else if (!hasArabicOpt && maxOptLen <= 12 && opts.length <= 3) {
+            layoutMode = 'horizontal';
+          } else if (maxOptLen <= 22 && opts.length === 4) {
+            layoutMode = 'grid2';
+          } else if (maxOptLen <= 20 && opts.length === 2) {
+            layoutMode = 'grid2';
+          } else {
+            layoutMode = 'vertical';
+          }
+        }
+
+        let optGridStyle = hasImgOpt
+          ? 'display: grid; grid-template-columns: 1fr; gap: 12px;'
+          : 'display: grid; grid-template-columns: 1fr; gap: 3px;';
+        if (layoutMode === 'horizontal') {
+          optGridStyle = `display: grid; grid-template-columns: repeat(${opts.length}, minmax(0, 1fr)); gap: ${hasImgOpt ? '22px' : '8px'};`;
+        } else if (layoutMode === 'grid2') {
+          const rowCount = Math.ceil(opts.length / 2);
+          optGridStyle = `display: grid; grid-auto-flow: column; grid-template-rows: repeat(${rowCount}, auto); grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: ${hasImgOpt ? '22px' : '14px'}; row-gap: ${hasImgOpt ? '12px' : '3px'};`;
+        }
+
+        return `
+              ${renderQuestionStimulus(q)}
+              <div class="question-item">
+                <div style="display: flex; align-items: flex-start; gap: 6px;">
+                  <span style="min-width: 18px;">${q.displayNo}.</span>
+                  <div style="flex: 1;">
+                    <div>${formatMixedText(q.pertanyaan)}</div>
+                    ${q.gambar_base64 ? `
+                      <div style="margin: 5px 0;">
+                        <img src="${q.gambar_base64}" style="max-height: 115px; max-width: 100%; object-fit: contain; border: 0.5pt solid #ccc; padding: 2px;" />
+                      </div>
+                    ` : ''}
+                    <div style="margin-top: ${hasImgOpt ? '8px' : '4px'}; ${optGridStyle}">
+                      ${opts.map(opt => {
+          const optText = (q.opsi?.[opt] || '').trim();
+          const optImg = q.opsi_gambar?.[opt];
+          return `
+                        <div style="display: flex; align-items: flex-start; gap: ${optImg ? '10px' : '5px'}; min-width: 0;">
+                          <span style="flex-shrink: 0; font-weight: ${includeAnswerKey && q.kunci_jawaban === opt ? 'bold' : 'normal'}; text-decoration: ${includeAnswerKey && q.kunci_jawaban === opt ? 'underline' : 'none'};">${opt}.</span>
+                          <div style="word-break: break-word; min-width: 0;">
+                            ${optText ? `<div>${formatMixedText(optText)}</div>` : ''}
+                            ${optImg ? `<img src="${optImg}" style="height: ${layoutMode === 'horizontal' && opts.length >= 4 ? '105px' : '120px'}; width: auto; max-width: 100%; object-fit: contain; display: block; margin-top: ${optText ? '4px' : '0'}; border: 0.75pt solid #94a3b8; border-radius: 6px; background: #fff;" />` : ''}
+                          </div>
+                        </div>
+                      `;
+        }).join('')}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+      }).join('')}
+          </div>
+        ` : ''}
+
+        <div class="exam-columns-1" style="${numberedPG.length > 0 ? 'margin-top: 10px;' : ''}">
+
+          ${numberedBS.length > 0 ? `
+            <div style="font-weight: bold; margin-top: 10px; margin-bottom: 6px; display: flex; gap: 6px; break-after: avoid;">
+              ${getSectionPrefix('BS')}
+              <span>Berilah tanda silang (x) pada huruf B jika pernyataan benar atau S jika pernyataan salah!</span>
+            </div>
+            ${numberedBS.map(q => {
+        const ans = (q.kunci_jawaban || '').toLowerCase();
+        const isB = includeAnswerKey && (ans === 'benar' || ans === 'b');
+        const isS = includeAnswerKey && (ans === 'salah' || ans === 's');
+        return `
+              ${renderQuestionStimulus(q)}
+              <div class="question-item">
+                <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;">
+                  <div style="display: flex; align-items: flex-start; gap: 6px; flex: 1;">
+                    <span style="min-width: 18px;">${q.displayNo}.</span>
+                    <div style="flex: 1;">
+                      <div>${formatMixedText(q.pertanyaan)}</div>
+                      ${q.gambar_base64 ? `
+                        <div style="margin: 5px 0;">
+                          <img src="${q.gambar_base64}" style="max-height: 110px; max-width: 100%; object-fit: contain;" />
+                        </div>
+                      ` : ''}
+                    </div>
+                  </div>
+                  <div style="flex-shrink: 0; font-weight: bold; white-space: nowrap;">
+                    ( <span style="${isB ? 'text-decoration: underline; border: 1pt solid #000; padding: 0 3px;' : ''}">B</span> / <span style="${isS ? 'text-decoration: underline; border: 1pt solid #000; padding: 0 3px;' : ''}">S</span> )
+                  </div>
+                </div>
+              </div>
+            `;
+      }).join('')}
+          ` : ''}
+
+          ${numberedMatch.length > 0 ? `
+            <div style="margin-top: 10px; margin-bottom: 8px; break-inside: avoid;">
+              <div style="font-weight: bold; margin-bottom: 6px; display: flex; gap: 6px; break-after: avoid;">
+                ${getSectionPrefix('MENJODOHKAN')}
+                <span>Jodohkan pernyataan pada kolom sebelah kiri dengan pasangan jawaban yang tepat pada kolom sebelah kanan!</span>
+              </div>
+              <table style="width: 100%; border-collapse: collapse; font-size: 11pt;">
+                <thead>
+                  <tr>
+                    <th style="border: 0.75pt solid #000; padding: 4px 8px; text-align: left; width: 52%;">Pernyataan / Soal</th>
+                    <th style="border: 0.75pt solid #000; padding: 4px 8px; text-align: center; width: 10%;">Jawab</th>
+                    <th style="border: 0.75pt solid #000; padding: 4px 8px; text-align: left; width: 38%;">Pilihan Jawaban</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${numberedMatch.map((q, idx) => {
+        const rightChoice = shuffledMatchChoices[idx];
+        return `
+                    <tr>
+                      <td style="border: 0.75pt solid #000; padding: 5px 8px; vertical-align: top;">
+                        <div style="display: flex; align-items: flex-start; gap: 6px;">
+                          <span style="min-width: 18px;">${q.displayNo}.</span>
+                          <div style="flex: 1;">
+                            <div>${formatMixedText(q.pertanyaan)}</div>
+                            ${q.gambar_base64 ? `
+                              <div style="margin: 4px 0;">
+                                <img src="${q.gambar_base64}" style="max-height: 90px; max-width: 100%; object-fit: contain;" />
+                              </div>
+                            ` : ''}
+                          </div>
+                        </div>
+                      </td>
+                      <td style="border: 0.75pt solid #000; padding: 5px 6px; text-align: center; vertical-align: middle; font-weight: bold;">
+                        ${includeAnswerKey ? `( ${q.matchedLetter} )` : '( ...... )'}
+                      </td>
+                      <td style="border: 0.75pt solid #000; padding: 5px 8px; vertical-align: top;">
+                        <div style="display: flex; align-items: flex-start; gap: 6px;">
+                          <span style="font-weight: bold; min-width: 16px;">${rightChoice ? rightChoice.letter : ''}.</span>
+                          <span style="flex: 1;">${rightChoice ? formatMixedText(rightChoice.text) : ''}</span>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+      }).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : ''}
+
+          ${numberedIsian.length > 0 ? `
+            <div style="font-weight: bold; margin-top: 10px; margin-bottom: 6px; display: flex; gap: 6px; break-after: avoid;">
+              ${getSectionPrefix('ISIAN')}
+              <span>Isilah titik-titik di bawah ini dengan jawaban yang benar!</span>
+            </div>
+            ${numberedIsian.map(q => `
+              ${renderQuestionStimulus(q)}
+              <div class="question-item">
+                <div style="display: flex; align-items: flex-start; gap: 6px;">
+                  <span style="min-width: 18px;">${q.displayNo}.</span>
+                  <div style="flex: 1;">
+                    <span>${formatMixedText(q.pertanyaan)}</span>
+                    ${q.gambar_base64 ? `
+                      <div style="margin: 5px 0;">
+                        <img src="${q.gambar_base64}" style="max-height: 110px; max-width: 100%; object-fit: contain;" />
+                      </div>
+                    ` : ''}
+                    ${includeAnswerKey ? `<div style="font-size: 9.5pt; font-weight: bold; color: #000; margin-top: 2px;">[Kunci: ${q.kunci_jawaban}]</div>` : ''}
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          ` : ''}
+
+          ${numberedUraian.length > 0 ? `
+            <div style="font-weight: bold; margin-top: 10px; margin-bottom: 6px; display: flex; gap: 6px; break-after: avoid;">
+              ${getSectionPrefix('URAIAN')}
+              <span>Jawablah pertanyaan-pertanyaan di bawah ini dengan jawaban yang benar!</span>
+            </div>
+            ${numberedUraian.map(q => `
+              ${renderQuestionStimulus(q)}
+              <div class="question-item">
+                <div style="display: flex; align-items: flex-start; gap: 6px;">
+                  <span style="min-width: 18px;">${q.displayNo}.</span>
+                  <div style="flex: 1;">
+                    <div>${formatMixedText(q.pertanyaan)}</div>
+                    ${q.gambar_base64 ? `
+                      <div style="margin: 5px 0;">
+                        <img src="${q.gambar_base64}" style="max-height: 110px; max-width: 100%; object-fit: contain;" />
+                      </div>
+                    ` : ''}
+                    ${includeAnswerKey ? `<div style="font-size: 9.5pt; font-weight: bold; color: #000; margin-top: 2px;">[Kunci: ${q.kunci_jawaban}]</div>` : ''}
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          ` : ''}
+
+        </div>
+
+        ${includeAnswerKey ? `
+          <div style="margin-top: 20px; border-top: 1.5pt dashed #000; padding-top: 10px; break-inside: avoid;">
+            <div style="font-weight: bold; text-align: center; margin-bottom: 6px;">KUNCI JAWABAN (${escapeHtml((ex.mapel || '').toUpperCase())} - KELAS ${escapeHtml(ex.kelas)})</div>
+            <div style="font-size: 10pt; display: flex; flex-wrap: wrap; gap: 10px;">
+              ${[...numberedPG, ...numberedBS, ...numberedMatch, ...numberedIsian, ...numberedUraian].map(q => {
+        const keyText = q.bagian === 'MENJODOHKAN'
+          ? `${q.matchedLetter || '-'} (${escapeHtml(q.pasangan || q.kunci_jawaban || '-')})`
+          : escapeHtml(q.kunci_jawaban || '-');
+        return `<span><strong>${q.displayNo}.</strong> ${keyText}</span>`;
+      }).join(' | ')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+    }
+
     function renderPreviewView() {
       const availableExams = getVisibleExamsForCurrentUser();
       const ex = state.currentExam || availableExams[0] || state.exams[0];
@@ -4004,282 +4589,7 @@ KUNCI JAWABAN
           <!-- LEMBAR KERTAS BLANKO SOAL (PRINTABLE AREA) -->
           <div class="overflow-x-auto pb-10 pt-4 px-2 sm:px-6 bg-slate-600/90 rounded-3xl print-wrapper">
             <div id="printable-area" class="exam-sheet">
-              <!-- KOP SURAT MADRASAH (GAMBAR KOP RESMI ATAU TEKS MANUAL) -->
-              ${state.kop.mode !== 'text' && state.kop.banner_url ? `
-                <div style="margin-bottom: 5px; width: 100%;">
-                  <img 
-                    id="preview-kop-banner-img"
-                    src="${state.kop.banner_url}" 
-                    onerror="this.onerror=null; this.src='https://drive.google.com/uc?export=view&id=1Z_IWdYKY8cnPM69HzzUedxLD90tXEOzc';"
-                    alt="Kop Madrasah" 
-                    style="width: 100%; height: auto; display: block; margin: 0;" 
-                  />
-                </div>
-              ` : `
-                <div style="border-bottom: 2.5pt solid #000; padding-bottom: 5px; margin-bottom: 6px; display: flex; align-items: center; gap: 12px;">
-                  <div style="width: 64px; height: 64px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;">
-                    ${state.kop.logo_base64 ? `
-                      <img src="${state.kop.logo_base64}" alt="Logo" style="max-width: 64px; max-height: 64px; object-fit: contain;" />
-                    ` : `
-                      <svg viewBox="0 0 100 100" style="width: 60px; height: 60px;">
-                        <polygon points="50,5 63,20 85,20 85,42 98,55 85,68 85,90 63,90 50,98 37,90 15,90 15,68 2,55 15,42 15,20 37,20" fill="none" stroke="#000" stroke-width="3"/>
-                        <circle cx="50" cy="52" r="28" fill="none" stroke="#000" stroke-width="2"/>
-                        <text x="50" y="57" font-size="16" font-weight="bold" text-anchor="middle" fill="#000">MI</text>
-                      </svg>
-                    `}
-                  </div>
-                  <div style="text-align: center; flex: 1;">
-                    <div style="font-size: 11pt; font-weight: bold; letter-spacing: 0.3px;">${state.kop.kementerian}</div>
-                    <div style="font-size: 13.5pt; font-weight: bold; letter-spacing: 0.5px;">${state.kop.nama_madrasah}</div>
-                    <div style="font-size: 7.5pt; font-weight: bold; margin-top: 1px;">${state.kop.akta_akreditasi}</div>
-                    <div style="font-size: 8pt; font-style: italic; margin-top: 1px;">${state.kop.alamat_kontak}</div>
-                  </div>
-                </div>
-              `}
-
-              <!-- JUDUL ASESMEN & IDENTITAS UJIAN -->
-              <div style="text-align: center; font-weight: bold; font-size: 12pt; line-height: 1.3; margin-bottom: 6px;">
-                <div>${escapeHtml(ex.judul_ujian)}</div>
-                <div>MATA PELAJARAN : ${escapeHtml((ex.mapel || '').toUpperCase())}</div>
-                <div>KELAS ${escapeHtml(ex.kelas)} SEMESTER ${escapeHtml(ex.semester)} TAHUN PELAJARAN ${escapeHtml(ex.tahun_pelajaran)}</div>
-              </div>
-
-              <!-- KOLOM NAMA SISWA -->
-              <div style="border-top: 1pt solid #000; border-bottom: 1.5pt solid #000; padding: 4px 0; margin-bottom: 7px; font-weight: bold; font-size: 11pt; display: flex; justify-content: space-between;">
-                <span>Nama : ......................................................................................</span>
-                <span>No. Absen : ...............</span>
-              </div>
-
-              <!-- BAGIAN PILIHAN GANDA (1 ATAU 2 KOLOM SESUAI PENGATURAN) -->
-              ${numberedPG.length > 0 ? `
-                <div id="pg-instruction-heading" style="font-weight: bold; margin-bottom: 6px; display: flex; gap: 6px;">
-                  ${getSectionPrefix('PG')}
-                  <span>Berilah tanda silang (x) pada salah satu huruf ${opsiLabel} yang kamu anggap benar!</span>
-                </div>
-                <div class="${ex.jumlah_kolom === 2 ? 'exam-columns-2' : 'exam-columns-1'}">
-                  ${numberedPG.map(q => {
-        const opts = ['A', 'B', 'C', 'D'].slice(0, q.opsi_jumlah || 4);
-        const maxOptLen = Math.max(...opts.map(k => (q.opsi?.[k] || '').trim().length));
-        const hasArabicOpt = opts.some(k => /[\u0600-\u06FF]/.test(q.opsi?.[k] || ''));
-        const hasImgOpt = opts.some(k => Boolean(q.opsi_gambar?.[k]));
-
-        // Tentukan mode susunan opsi: 'vertical' | 'grid2' | 'horizontal'
-        let layoutMode = q.opsi_layout || 'auto';
-        if (layoutMode === 'auto') {
-          if (hasImgOpt) {
-            layoutMode = opts.length === 3 ? 'horizontal' : 'grid2';
-          } else if (!hasArabicOpt && maxOptLen <= 12 && opts.length <= 3) {
-            layoutMode = 'horizontal';
-          } else if (maxOptLen <= 22 && opts.length === 4) {
-            layoutMode = 'grid2';
-          } else if (maxOptLen <= 20 && opts.length === 2) {
-            layoutMode = 'grid2';
-          } else {
-            layoutMode = 'vertical';
-          }
-        }
-
-        // Bangun CSS Grid yang presisi & sejajar antar huruf A, B, C, D
-        // Untuk 2 kolom: A di atas, B di bawah (kiri) dan C di atas, D di bawah (kanan)
-        let optGridStyle = hasImgOpt
-          ? 'display: grid; grid-template-columns: 1fr; gap: 12px;'
-          : 'display: grid; grid-template-columns: 1fr; gap: 3px;';
-        if (layoutMode === 'horizontal') {
-          optGridStyle = `display: grid; grid-template-columns: repeat(${opts.length}, minmax(0, 1fr)); gap: ${hasImgOpt ? '22px' : '8px'};`;
-        } else if (layoutMode === 'grid2') {
-          const rowCount = Math.ceil(opts.length / 2);
-          optGridStyle = `display: grid; grid-auto-flow: column; grid-template-rows: repeat(${rowCount}, auto); grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: ${hasImgOpt ? '22px' : '14px'}; row-gap: ${hasImgOpt ? '12px' : '3px'};`;
-        }
-
-        return `
-                      ${renderQuestionStimulus(q)}
-                      <div class="question-item">
-                        <div style="display: flex; align-items: flex-start; gap: 6px;">
-                          <span style="min-width: 18px;">${q.displayNo}.</span>
-                          <div style="flex: 1;">
-                            <div>${formatMixedText(q.pertanyaan)}</div>
-                            ${q.gambar_base64 ? `
-                              <div style="margin: 5px 0;">
-                                <img src="${q.gambar_base64}" style="max-height: 115px; max-width: 100%; object-fit: contain; border: 0.5pt solid #ccc; padding: 2px;" />
-                              </div>
-                            ` : ''}
-                            <div style="margin-top: ${hasImgOpt ? '8px' : '4px'}; ${optGridStyle}">
-                              ${opts.map(opt => {
-          const optText = (q.opsi?.[opt] || '').trim();
-          const optImg = q.opsi_gambar?.[opt];
-          return `
-                                <div style="display: flex; align-items: flex-start; gap: ${optImg ? '10px' : '5px'}; min-width: 0;">
-                                  <span style="flex-shrink: 0; font-weight: ${state.showAnswerKey && q.kunci_jawaban === opt ? 'bold' : 'normal'}; text-decoration: ${state.showAnswerKey && q.kunci_jawaban === opt ? 'underline' : 'none'};">${opt}.</span>
-                                  <div style="word-break: break-word; min-width: 0;">
-                                    ${optText ? `<div>${formatMixedText(optText)}</div>` : ''}
-                                    ${optImg ? `<img src="${optImg}" style="height: ${layoutMode === 'horizontal' && opts.length >= 4 ? '105px' : '120px'}; width: auto; max-width: 100%; object-fit: contain; display: block; margin-top: ${optText ? '4px' : '0'}; border: 0.75pt solid #94a3b8; border-radius: 6px; background: #fff;" />` : ''}
-                                  </div>
-                                </div>
-                              `;
-        }).join('')}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    `;
-      }).join('')}
-                </div>
-              ` : ''}
-
-              <!-- JENIS SOAL SELAIN PILGAN (SELALU 1 KOLOM PENUH) -->
-              <div class="exam-columns-1" style="${numberedPG.length > 0 ? 'margin-top: 10px;' : ''}">
-
-                <!-- BAGIAN BENAR / SALAH -->
-                ${numberedBS.length > 0 ? `
-                  <div style="font-weight: bold; margin-top: 10px; margin-bottom: 6px; display: flex; gap: 6px; break-after: avoid;">
-                    ${getSectionPrefix('BS')}
-                    <span>Berilah tanda silang (x) pada huruf B jika pernyataan benar atau S jika pernyataan salah!</span>
-                  </div>
-                  ${numberedBS.map(q => {
-        const ans = (q.kunci_jawaban || '').toLowerCase();
-        const isB = state.showAnswerKey && (ans === 'benar' || ans === 'b');
-        const isS = state.showAnswerKey && (ans === 'salah' || ans === 's');
-        return `
-                    ${renderQuestionStimulus(q)}
-                    <div class="question-item">
-                      <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;">
-                        <div style="display: flex; align-items: flex-start; gap: 6px; flex: 1;">
-                          <span style="min-width: 18px;">${q.displayNo}.</span>
-                          <div style="flex: 1;">
-                            <div>${formatMixedText(q.pertanyaan)}</div>
-                            ${q.gambar_base64 ? `
-                              <div style="margin: 5px 0;">
-                                <img src="${q.gambar_base64}" style="max-height: 110px; max-width: 100%; object-fit: contain;" />
-                              </div>
-                            ` : ''}
-                          </div>
-                        </div>
-                        <div style="flex-shrink: 0; font-weight: bold; white-space: nowrap;">
-                          ( <span style="${isB ? 'text-decoration: underline; border: 1pt solid #000; padding: 0 3px;' : ''}">B</span> / <span style="${isS ? 'text-decoration: underline; border: 1pt solid #000; padding: 0 3px;' : ''}">S</span> )
-                        </div>
-                      </div>
-                    </div>
-                  `;
-      }).join('')}
-                ` : ''}
-
-                <!-- BAGIAN MENJODOHKAN -->
-                ${numberedMatch.length > 0 ? `
-                  <div style="margin-top: 10px; margin-bottom: 8px; break-inside: avoid;">
-                    <div style="font-weight: bold; margin-bottom: 6px; display: flex; gap: 6px; break-after: avoid;">
-                      ${getSectionPrefix('MENJODOHKAN')}
-                      <span>Jodohkan pernyataan pada kolom sebelah kiri dengan pasangan jawaban yang tepat pada kolom sebelah kanan!</span>
-                    </div>
-                    <table style="width: 100%; border-collapse: collapse; font-size: 11pt;">
-                      <thead>
-                        <tr>
-                          <th style="border: 0.75pt solid #000; padding: 4px 8px; text-align: left; width: 52%;">Pernyataan / Soal</th>
-                          <th style="border: 0.75pt solid #000; padding: 4px 8px; text-align: center; width: 10%;">Jawab</th>
-                          <th style="border: 0.75pt solid #000; padding: 4px 8px; text-align: left; width: 38%;">Pilihan Jawaban</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        ${numberedMatch.map((q, idx) => {
-        const rightChoice = shuffledMatchChoices[idx];
-        return `
-                          <tr>
-                            <td style="border: 0.75pt solid #000; padding: 5px 8px; vertical-align: top;">
-                              <div style="display: flex; align-items: flex-start; gap: 6px;">
-                                <span style="min-width: 18px;">${q.displayNo}.</span>
-                                <div style="flex: 1;">
-                                  <div>${formatMixedText(q.pertanyaan)}</div>
-                                  ${q.gambar_base64 ? `
-                                    <div style="margin: 4px 0;">
-                                      <img src="${q.gambar_base64}" style="max-height: 90px; max-width: 100%; object-fit: contain;" />
-                                    </div>
-                                  ` : ''}
-                                </div>
-                              </div>
-                            </td>
-                            <td style="border: 0.75pt solid #000; padding: 5px 6px; text-align: center; vertical-align: middle; font-weight: bold;">
-                              ${state.showAnswerKey ? `( ${q.matchedLetter} )` : '( ...... )'}
-                            </td>
-                            <td style="border: 0.75pt solid #000; padding: 5px 8px; vertical-align: top;">
-                              <div style="display: flex; align-items: flex-start; gap: 6px;">
-                                <span style="font-weight: bold; min-width: 16px;">${rightChoice ? rightChoice.letter : ''}.</span>
-                                <span style="flex: 1;">${rightChoice ? formatMixedText(rightChoice.text) : ''}</span>
-                              </div>
-                            </td>
-                          </tr>
-                        `;
-      }).join('')}
-                      </tbody>
-                    </table>
-                  </div>
-                ` : ''}
-
-                <!-- BAGIAN ISIAN SINGKAT -->
-                ${numberedIsian.length > 0 ? `
-                  <div style="font-weight: bold; margin-top: 10px; margin-bottom: 6px; display: flex; gap: 6px; break-after: avoid;">
-                    ${getSectionPrefix('ISIAN')}
-                    <span>Isilah titik-titik di bawah ini dengan jawaban yang benar!</span>
-                  </div>
-                  ${numberedIsian.map(q => `
-                    ${renderQuestionStimulus(q)}
-                    <div class="question-item">
-                      <div style="display: flex; align-items: flex-start; gap: 6px;">
-                        <span style="min-width: 18px;">${q.displayNo}.</span>
-                        <div style="flex: 1;">
-                          <span>${formatMixedText(q.pertanyaan)}</span>
-                          ${q.gambar_base64 ? `
-                            <div style="margin: 5px 0;">
-                              <img src="${q.gambar_base64}" style="max-height: 110px; max-width: 100%; object-fit: contain;" />
-                            </div>
-                          ` : ''}
-                          ${state.showAnswerKey ? `<div style="font-size: 9.5pt; font-weight: bold; color: #000; margin-top: 2px;">[Kunci: ${q.kunci_jawaban}]</div>` : ''}
-                        </div>
-                      </div>
-                    </div>
-                  `).join('')}
-                ` : ''}
-
-                <!-- BAGIAN URAIAN / ESAI -->
-                ${numberedUraian.length > 0 ? `
-                  <div style="font-weight: bold; margin-top: 10px; margin-bottom: 6px; display: flex; gap: 6px; break-after: avoid;">
-                    ${getSectionPrefix('URAIAN')}
-                    <span>Jawablah pertanyaan-pertanyaan di bawah ini dengan jawaban yang benar!</span>
-                  </div>
-                  ${numberedUraian.map(q => `
-                    ${renderQuestionStimulus(q)}
-                    <div class="question-item">
-                      <div style="display: flex; align-items: flex-start; gap: 6px;">
-                        <span style="min-width: 18px;">${q.displayNo}.</span>
-                        <div style="flex: 1;">
-                          <div>${formatMixedText(q.pertanyaan)}</div>
-                          ${q.gambar_base64 ? `
-                            <div style="margin: 5px 0;">
-                              <img src="${q.gambar_base64}" style="max-height: 110px; max-width: 100%; object-fit: contain;" />
-                            </div>
-                          ` : ''}
-                          ${state.showAnswerKey ? `<div style="font-size: 9.5pt; font-weight: bold; color: #000; margin-top: 2px;">[Kunci: ${q.kunci_jawaban}]</div>` : ''}
-                        </div>
-                      </div>
-                    </div>
-                  `).join('')}
-                ` : ''}
-
-              </div>
-
-              <!-- LEMBAR KUNCI JAWABAN TERPISAH (JIKA DIAKTIFKAN) -->
-              ${state.showAnswerKey ? `
-                <div style="margin-top: 20px; border-top: 1.5pt dashed #000; padding-top: 10px; break-inside: avoid;">
-                  <div style="font-weight: bold; text-align: center; margin-bottom: 6px;">KUNCI JAWABAN (${escapeHtml((ex.mapel || '').toUpperCase())} - KELAS ${escapeHtml(ex.kelas)})</div>
-                  <div style="font-size: 10pt; display: flex; flex-wrap: wrap; gap: 10px;">
-                    ${[...numberedPG, ...numberedBS, ...numberedMatch, ...numberedIsian, ...numberedUraian].map(q => {
-        const keyText = q.bagian === 'MENJODOHKAN'
-          ? `${q.matchedLetter || '-'} (${escapeHtml(q.pasangan || q.kunci_jawaban || '-')})`
-          : escapeHtml(q.kunci_jawaban || '-');
-        return `<span><strong>${q.displayNo}.</strong> ${keyText}</span>`;
-      }).join(' | ')}
-                  </div>
-                </div>
-              ` : ''}
-
+              ${renderExamSheetInnerHtml(ex, state.showAnswerKey)}
             </div>
           </div>
         </div>
@@ -4533,21 +4843,29 @@ KUNCI JAWABAN
                     </div>
                   </div>
 
-                  <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1.5">
-                    <button type="button" data-dl-word="${ex.id}" class="flex-1 py-2 px-3 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
-                      <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                      <span>Unduh Word</span>
-                    </button>
+                  <div class="pt-3 border-t border-slate-100 space-y-2">
+                    <div class="grid grid-cols-2 gap-2">
+                      <button type="button" data-dl-word="${ex.id}" class="py-2 px-3 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                        <span>Unduh Word</span>
+                      </button>
+                      <button type="button" data-dl-pdf="${ex.id}" class="py-2 px-3 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                        <span>Unduh PDF</span>
+                      </button>
+                    </div>
                     ${state.currentUser?.role !== 'admin' ? `
-                      <button data-edit-exam="${ex.id}" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="Buka &amp; Edit di Editor">
-                        <i data-lucide="edit-3" class="w-4 h-4"></i>
-                      </button>
-                      <button data-dup-exam="${ex.id}" class="p-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-600 transition" title="Duplikasi Naskah">
-                        <i data-lucide="copy" class="w-4 h-4"></i>
-                      </button>
-                      <button data-del-exam="${ex.id}" class="p-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 transition" title="Hapus Naskah">
-                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                      </button>
+                      <div class="flex items-center justify-end gap-1.5">
+                        <button data-edit-exam="${ex.id}" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="Buka &amp; Edit di Editor">
+                          <i data-lucide="edit-3" class="w-4 h-4"></i>
+                        </button>
+                        <button data-dup-exam="${ex.id}" class="p-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-600 transition" title="Duplikasi Naskah">
+                          <i data-lucide="copy" class="w-4 h-4"></i>
+                        </button>
+                        <button data-del-exam="${ex.id}" class="p-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 transition" title="Hapus Naskah">
+                          <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                      </div>
                     ` : ''}
                   </div>
                 </div>
@@ -5604,6 +5922,12 @@ KUNCI JAWABAN
           if (ex) downloadExamAsWord(ex);
         });
       });
+      document.querySelectorAll('[data-dl-pdf]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ex = state.exams.find(e => e.id === btn.getAttribute('data-dl-pdf'));
+          if (ex) downloadExamAsPdf(ex);
+        });
+      });
       document.getElementById('btn-logout-mobile')?.addEventListener('click', (e) => handleLogout(e.currentTarget));
 
       // Bank Search & Filter
@@ -6107,12 +6431,13 @@ KUNCI JAWABAN
 
 
 
-        const originalTitle = document.title;
         const applyPrintTitle = () => {
+          if (document.body.classList.contains('printing-bank-pdf')) return;
           document.title = formatPrintFilename(state.currentExam);
         };
         const restorePrintTitle = () => {
-          document.title = originalTitle;
+          if (document.body.classList.contains('printing-bank-pdf')) return;
+          document.title = DEFAULT_DOCUMENT_TITLE;
         };
         window.onbeforeprint = applyPrintTitle;
         window.onafterprint = restorePrintTitle;
@@ -6120,119 +6445,12 @@ KUNCI JAWABAN
         function updateA4PreviewPageIndicators() {
           const sheet = document.getElementById('printable-area');
           const badge = document.getElementById('preview-page-count-badge');
-          if (!sheet || !badge || sheet.dataset.paginated === 'true') return;
-
-          // Ukur tinggi 297mm dan tinggi padding atas+bawah 18mm (8mm+10mm) agar muat maksimal per halaman A4
-          const ruler = document.createElement('div');
-          ruler.style.cssText = 'position:absolute;visibility:hidden;height:297mm;width:1px;top:0;left:0;';
-          document.body.appendChild(ruler);
-          const a4HeightPx = ruler.getBoundingClientRect().height || 1122.5;
-          ruler.remove();
-
-          const padRuler = document.createElement('div');
-          padRuler.style.cssText = 'position:absolute;visibility:hidden;height:18mm;width:1px;top:0;left:0;';
-          document.body.appendChild(padRuler);
-          const padPx = padRuler.getBoundingClientRect().height || 68;
-          padRuler.remove();
-
-          const maxContentPx = a4HeightPx - padPx;
-
-          // Cek apakah seluruh isi sudah muat 1 halaman A4
-          sheet.style.minHeight = '0px';
-          const totalContentH = sheet.scrollHeight;
-          if (totalContentH <= a4HeightPx + 4) {
-            sheet.classList.remove('exam-sheet');
-            sheet.classList.add('exam-pages-stack');
-            const singlePage = document.createElement('div');
-            singlePage.className = 'exam-page';
-            while (sheet.firstChild) singlePage.appendChild(sheet.firstChild);
-            const pBadge = document.createElement('div');
-            pBadge.className = 'exam-page-badge no-print';
-            pBadge.textContent = 'Halaman 1 / 1';
-            singlePage.appendChild(pBadge);
-            sheet.appendChild(singlePage);
-            sheet.dataset.paginated = 'true';
-            badge.innerHTML = `<i data-lucide="file-text" class="w-3.5 h-3.5"></i><span>A4 Portrait • 1 Halaman</span>`;
-            if (window.lucide) lucide.createIcons();
-            return;
-          }
-
-          // Pisahkan ke beberapa lembar A4 terpisah jika lebih dari 1 halaman
-          const topChildren = Array.from(sheet.children);
-          sheet.classList.remove('exam-sheet');
-          sheet.classList.add('exam-pages-stack');
-          sheet.innerHTML = '';
-
-          const pages = [];
-          function createPage() {
-            const page = document.createElement('div');
-            page.className = 'exam-page';
-            const inner = document.createElement('div');
-            inner.className = 'exam-page-inner';
-            page.appendChild(inner);
-            sheet.appendChild(page);
-            pages.push({ page, inner });
-            return { page, inner };
-          }
-
-          let cur = createPage();
-
-          topChildren.forEach(node => {
-            const isPgCols = node.classList && (node.classList.contains('exam-columns-2') || node.classList.contains('exam-columns-1'));
-            if (isPgCols) {
-              const colClass = node.classList.contains('exam-columns-2') ? 'exam-columns-2' : 'exam-columns-1';
-              let colWrap = document.createElement('div');
-              colWrap.className = colClass;
-              cur.inner.appendChild(colWrap);
-
-              const items = Array.from(node.children);
-              items.forEach(item => {
-                colWrap.appendChild(item);
-                if (cur.inner.scrollHeight > maxContentPx && colWrap.children.length > 1) {
-                  colWrap.removeChild(item);
-                  cur = createPage();
-                  colWrap = document.createElement('div');
-                  colWrap.className = colClass;
-                  cur.inner.appendChild(colWrap);
-                  colWrap.appendChild(item);
-                }
-              });
-            } else {
-              cur.inner.appendChild(node);
-              if (cur.inner.scrollHeight > maxContentPx && cur.inner.children.length > 1) {
-                cur.inner.removeChild(node);
-                cur = createPage();
-                cur.inner.appendChild(node);
-              }
-            }
-          });
-
-          pages.forEach((p, idx) => {
-            const pBadge = document.createElement('div');
-            pBadge.className = 'exam-page-badge no-print';
-            pBadge.textContent = `Halaman ${idx + 1} / ${pages.length}`;
-            p.page.appendChild(pBadge);
-          });
-          sheet.dataset.paginated = 'true';
-
-          badge.innerHTML = `<i data-lucide="file-text" class="w-3.5 h-3.5"></i><span>A4 Portrait • ${pages.length} Halaman</span>`;
-          if (window.lucide) lucide.createIcons();
+          paginateA4SheetElement(sheet, badge);
         }
 
         (async () => {
           const sheet = document.getElementById('printable-area');
-          if (sheet) {
-            const imgs = Array.from(sheet.querySelectorAll('img')).filter(img => !img.complete);
-            if (imgs.length) {
-              await Promise.race([
-                Promise.all(imgs.map(img => new Promise(res => {
-                  img.addEventListener('load', res, { once: true });
-                  img.addEventListener('error', res, { once: true });
-                }))),
-                new Promise(res => setTimeout(res, 1500))
-              ]);
-            }
-          }
+          await waitSheetImagesReady(sheet, 1500);
           requestAnimationFrame(updateA4PreviewPageIndicators);
         })();
 
