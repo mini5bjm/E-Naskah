@@ -3014,76 +3014,20 @@ KUNCI JAWABAN
             </div>
           </div>
 
-          <!-- Metadata Naskah Card -->
-          <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm mb-6">
-            <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 flex items-center gap-2">
-              <i data-lucide="file-cog" class="w-4 h-4 text-blue-600"></i> Identitas Ujian & Pengaturan Layout Otomatis
-            </h2>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Judul Ujian</label>
-                <select id="meta-judul" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-blue-600 bg-white">
-                  ${JUDUL_UJIAN_OPTIONS.map(j => `<option value="${escapeHtml(j)}" ${ex.judul_ujian === j ? 'selected' : ''}>${escapeHtml(j)}</option>`).join('')}
-                  ${ex.judul_ujian && !JUDUL_UJIAN_OPTIONS.includes(ex.judul_ujian) ? `<option value="${escapeHtml(ex.judul_ujian)}" selected>${escapeHtml(ex.judul_ujian)}</option>` : ''}
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Mata Pelajaran</label>
-                <select id="meta-mapel" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-blue-600 bg-white">
-                  ${renderMapelSelectOptions(ex.mapel, true, true)}
-                </select>
-              </div>
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas</label>
-                  <select id="meta-kelas" class="w-full px-3 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-blue-600">
-                    ${getAllowedKelasForCurrentUser().map(k => `<option value="${k}" ${ex.kelas === k ? 'selected' : ''}>Kelas ${k}</option>`).join('')}
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Semester</label>
-                  <select id="meta-semester" class="w-full px-3 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-blue-600">
-                    <option value="I" ${ex.semester === 'I' ? 'selected' : ''}>I (Ganjil)</option>
-                    <option value="II" ${ex.semester === 'II' ? 'selected' : ''}>II (Genap)</option>
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Tahun Pelajaran</label>
-                <input type="text" id="meta-tp" value="${ex.tahun_pelajaran}" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm font-medium focus:outline-none focus:border-blue-600" />
-              </div>
-              <div class="md:col-span-2">
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Tata Letak Kertas Otomatis</label>
-                <div class="grid grid-cols-2 gap-3">
-                  <button type="button" data-col="1" class="col-toggle-btn py-2.5 px-4 rounded-2xl border text-xs font-bold flex items-center justify-center gap-2 transition ${ex.jumlah_kolom === 1 ? 'bg-blue-50 border-blue-600 text-blue-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">
-                    <i data-lucide="align-justify" class="w-4 h-4"></i>
-                    <span>1 Kolom Penuh (Cocok Kelas I–III)</span>
-                  </button>
-                  <button type="button" data-col="2" class="col-toggle-btn py-2.5 px-4 rounded-2xl border text-xs font-bold flex items-center justify-center gap-2 transition ${ex.jumlah_kolom === 2 ? 'bg-blue-50 border-blue-600 text-blue-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">
-                    <i data-lucide="columns" class="w-4 h-4"></i>
-                    <span>2 Kolom Koran (Cocok Kelas IV–VI)</span>
-                  </button>
-                </div>
-              </div>
-              <div class="md:col-span-3 pt-2 border-t border-slate-100">
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Susunan Opsi Semua Soal Pilihan Ganda (1 Klik Ubah Semua)</label>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  ${[
-                    { id: 'auto', label: 'Otomatis' },
-                    { id: 'vertical', label: 'Menurun ke Bawah (1 Kolom)' },
-                    { id: 'grid2', label: '2 Kolom (A-B / C-D)' },
-                    { id: 'horizontal', label: 'Menyamping Sejajar (1 Baris)' }
-                  ].map(opt => {
-                    const activeLayout = (ex.default_opsi_layout || 'auto') === opt.id;
-                    return `
-                      <button type="button" data-all-opsi-layout="${opt.id}" class="all-opsi-layout-btn py-2 px-3 rounded-2xl border text-xs font-bold flex items-center justify-center gap-1.5 transition ${activeLayout ? 'bg-emerald-50 border-emerald-600 text-emerald-700 shadow-sm' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">
-                        <span>${opt.label}</span>
-                      </button>
-                    `;
-                  }).join('')}
-                </div>
-              </div>
+          <!-- Ringkasan Identitas Ujian & Tombol Pop-up Pengaturan Layout -->
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm mb-6 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-bold">${escapeHtml(ex.judul_ujian)}</span>
+              <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-800 font-bold">${escapeHtml((ex.mapel || '').toUpperCase())}</span>
+              <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold">Kelas ${escapeHtml(ex.kelas)} • Sem ${escapeHtml(ex.semester)}</span>
+              <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold">TP ${escapeHtml(ex.tahun_pelajaran)}</span>
+              <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold">${ex.jumlah_kolom === 2 ? '2 Kolom' : '1 Kolom'}</span>
+              <span class="px-3 py-1 rounded-full bg-violet-50 text-violet-700 font-bold">${ex.default_opsi_jumlah || (ex.kelas === 'I' ? 2 : (ex.kelas === 'II' || ex.kelas === 'III') ? 3 : 4)} Opsi PG</span>
             </div>
+            <button type="button" id="btn-open-exam-meta" class="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm flex items-center gap-2 transition shrink-0">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+              <span>Identitas &amp; Layout</span>
+            </button>
           </div>
 
           <!-- Daftar Butir Soal -->
@@ -3103,15 +3047,7 @@ KUNCI JAWABAN
                       <option value="URAIAN" ${q.bagian === 'URAIAN' ? 'selected' : ''}>Uraian / Esai</option>
                     </select>
 
-                    ${q.bagian === 'PG' ? `
-                      <select data-q-field="opsi_jumlah" data-idx="${index}" class="q-input px-3.5 py-1.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border-0 focus:ring-2 focus:ring-blue-600">
-                        <option value="2" ${q.opsi_jumlah == 2 ? 'selected' : ''}>2 Opsi (A, B)</option>
-                        <option value="3" ${q.opsi_jumlah == 3 ? 'selected' : ''}>3 Opsi (A, B, C)</option>
-                        <option value="4" ${q.opsi_jumlah == 4 ? 'selected' : ''}>4 Opsi (A, B, C, D)</option>
-                      </select>
 
-
-                    ` : ''}
                   </div>
 
                   <div class="flex items-center gap-1.5 flex-wrap">
@@ -4133,6 +4069,178 @@ KUNCI JAWABAN
       lucide.createIcons();
     }
 
+    function showExamMetaModal() {
+      const ex = state.currentExam;
+      if (!ex) return;
+      const modal = document.getElementById('modal-container');
+      const curOpsiJumlah = ex.default_opsi_jumlah || (ex.questions.find(q => q.bagian === 'PG')?.opsi_jumlah) || (ex.kelas === 'I' ? 2 : (ex.kelas === 'II' || ex.kelas === 'III') ? 3 : 4);
+
+      modal.classList.remove('hidden');
+      modal.innerHTML = `
+        <div class="bg-white rounded-3xl max-w-3xl w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] flex flex-col animate-pop-in">
+          <div class="flex items-center justify-between pb-4 border-b border-slate-100 shrink-0">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                <i data-lucide="file-cog" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Identitas Ujian &amp; Pengaturan Layout</h3>
+                <p class="text-xs text-slate-500">Atur identitas naskah, tata letak kolom, jumlah opsi, dan susunan opsi untuk semua soal</p>
+              </div>
+            </div>
+            <button type="button" id="meta-modal-close" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="space-y-4 overflow-y-auto py-4 pr-1 flex-1">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Judul Ujian</label>
+                <select id="meta-judul" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-blue-600 bg-white">
+                  ${JUDUL_UJIAN_OPTIONS.map(j => `<option value="${escapeHtml(j)}" ${ex.judul_ujian === j ? 'selected' : ''}>${escapeHtml(j)}</option>`).join('')}
+                  ${ex.judul_ujian && !JUDUL_UJIAN_OPTIONS.includes(ex.judul_ujian) ? `<option value="${escapeHtml(ex.judul_ujian)}" selected>${escapeHtml(ex.judul_ujian)}</option>` : ''}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Mata Pelajaran</label>
+                <select id="meta-mapel" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-blue-600 bg-white">
+                  ${renderMapelSelectOptions(ex.mapel, true, true)}
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas</label>
+                  <select id="meta-kelas" class="w-full px-3 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-blue-600">
+                    ${getAllowedKelasForCurrentUser().map(k => `<option value="${k}" ${ex.kelas === k ? 'selected' : ''}>Kelas ${k}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Semester</label>
+                  <select id="meta-semester" class="w-full px-3 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-blue-600">
+                    <option value="I" ${ex.semester === 'I' ? 'selected' : ''}>I (Ganjil)</option>
+                    <option value="II" ${ex.semester === 'II' ? 'selected' : ''}>II (Genap)</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tahun Pelajaran</label>
+                <input type="text" id="meta-tp" value="${escapeHtml(ex.tahun_pelajaran || '')}" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm font-medium focus:outline-none focus:border-blue-600" />
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100">
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tata Letak Kertas Otomatis</label>
+              <div class="grid grid-cols-2 gap-3">
+                <button type="button" data-col="1" class="modal-col-btn py-2.5 px-4 rounded-2xl border text-xs font-bold flex items-center justify-center gap-2 transition ${ex.jumlah_kolom === 1 ? 'bg-blue-50 border-blue-600 text-blue-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                  <i data-lucide="align-justify" class="w-4 h-4"></i>
+                  <span>1 Kolom</span>
+                </button>
+                <button type="button" data-col="2" class="modal-col-btn py-2.5 px-4 rounded-2xl border text-xs font-bold flex items-center justify-center gap-2 transition ${ex.jumlah_kolom === 2 ? 'bg-blue-50 border-blue-600 text-blue-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                  <i data-lucide="columns" class="w-4 h-4"></i>
+                  <span>2 Kolom</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100">
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Pilihan Opsi Semua Soal PG (1 Klik Ubah Semua)</label>
+              <div class="grid grid-cols-3 gap-2.5">
+                ${[
+                  { count: 2, label: '2 Opsi (A, B)' },
+                  { count: 3, label: '3 Opsi (A, B, C)' },
+                  { count: 4, label: '4 Opsi (A, B, C, D)' }
+                ].map(item => `
+                  <button type="button" data-all-opsi-count="${item.count}" class="modal-opsi-count-btn py-2.5 px-3 rounded-2xl border text-xs font-bold flex items-center justify-center transition ${curOpsiJumlah == item.count ? 'bg-blue-50 border-blue-600 text-blue-700 shadow-sm' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                    <span>${item.label}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100">
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Susunan Opsi Semua Soal Pilihan Ganda (1 Klik Ubah Semua)</label>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                ${[
+                  { id: 'auto', label: 'Otomatis' },
+                  { id: 'vertical', label: 'Menurun ke Bawah (1 Kolom)' },
+                  { id: 'grid2', label: '2 Kolom (A-B / C-D)' },
+                  { id: 'horizontal', label: 'Menyamping Sejajar (1 Baris)' }
+                ].map(opt => {
+                  const activeLayout = (ex.default_opsi_layout || 'auto') === opt.id;
+                  return `
+                    <button type="button" data-all-opsi-layout="${opt.id}" class="modal-opsi-layout-btn py-2 px-3 rounded-2xl border text-xs font-bold flex items-center justify-center transition ${activeLayout ? 'bg-emerald-50 border-emerald-600 text-emerald-700 shadow-sm' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                      <span>${opt.label}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 flex justify-end shrink-0">
+            <button type="button" id="meta-modal-done" class="px-6 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
+              Terapkan &amp; Tutup
+            </button>
+          </div>
+        </div>
+      `;
+      if (window.lucide) lucide.createIcons();
+
+      const closeMeta = () => {
+        modal.classList.add('hidden');
+        savePersistedUIState();
+        renderApp();
+      };
+      document.getElementById('meta-modal-close').onclick = closeMeta;
+      document.getElementById('meta-modal-done').onclick = closeMeta;
+
+      document.getElementById('meta-judul').onchange = (e) => { ex.judul_ujian = e.target.value; };
+      document.getElementById('meta-mapel').onchange = (e) => { ex.mapel = e.target.value; };
+      document.getElementById('meta-kelas').onchange = (e) => { ex.kelas = e.target.value; };
+      document.getElementById('meta-semester').onchange = (e) => { ex.semester = e.target.value; };
+      document.getElementById('meta-tp').oninput = (e) => { ex.tahun_pelajaran = e.target.value; };
+
+      modal.querySelectorAll('.modal-col-btn').forEach(btn => {
+        btn.onclick = () => {
+          ex.jumlah_kolom = parseInt(btn.getAttribute('data-col'), 10);
+          showExamMetaModal();
+        };
+      });
+
+      modal.querySelectorAll('.modal-opsi-count-btn').forEach(btn => {
+        btn.onclick = () => {
+          const count = parseInt(btn.getAttribute('data-all-opsi-count'), 10);
+          ex.default_opsi_jumlah = count;
+          let changedCount = 0;
+          ex.questions.forEach(q => {
+            if (q.bagian === 'PG') {
+              q.opsi_jumlah = count;
+              changedCount++;
+            }
+          });
+          showToast(`Jumlah opsi ${changedCount} soal PG diubah ke ${count} Opsi!`);
+          showExamMetaModal();
+        };
+      });
+
+      modal.querySelectorAll('.modal-opsi-layout-btn').forEach(btn => {
+        btn.onclick = () => {
+          const mode = btn.getAttribute('data-all-opsi-layout') || 'auto';
+          ex.default_opsi_layout = mode;
+          let changedCount = 0;
+          ex.questions.forEach(q => {
+            if (q.bagian === 'PG') {
+              q.opsi_layout = mode;
+              changedCount++;
+            }
+          });
+          showToast(`Susunan opsi ${changedCount} soal PG diubah!`);
+          showExamMetaModal();
+        };
+      });
+    }
+
     function showAddGuruModal() {
       const modal = document.getElementById('modal-container');
       modal.classList.remove('hidden');
@@ -4519,47 +4627,7 @@ KUNCI JAWABAN
         ex.judul_ujian = ex.judul_ujian.replace(/\s*\((ASAS|ASTS|ASAT|UM)\)\s*$/i, '').trim();
       }
 
-        document.getElementById('meta-judul')?.addEventListener('change', e => { ex.judul_ujian = e.target.value; savePersistedUIState(); });
-        document.getElementById('meta-mapel')?.addEventListener('change', e => { ex.mapel = e.target.value; savePersistedUIState(); });
-        document.getElementById('meta-kelas')?.addEventListener('change', e => {
-          ex.kelas = e.target.value;
-          // Otomatis sesuaikan jumlah opsi standar kelas jika user mengubah kelas
-          const defaultOpsi = ex.kelas === "I" ? 2 : (ex.kelas === "II" || ex.kelas === "III") ? 3 : 4;
-          ex.questions.forEach(q => { if (q.bagian === 'PG') q.opsi_jumlah = defaultOpsi; });
-          renderApp();
-        });
-        document.getElementById('meta-semester')?.addEventListener('change', e => { ex.semester = e.target.value; savePersistedUIState(); });
-        document.getElementById('meta-tp')?.addEventListener('input', e => { ex.tahun_pelajaran = e.target.value; savePersistedUIState(); });
-
-        document.querySelectorAll('.col-toggle-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            ex.jumlah_kolom = parseInt(btn.getAttribute('data-col'));
-            renderApp();
-          });
-        });
-
-        document.querySelectorAll('.all-opsi-layout-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const mode = btn.getAttribute('data-all-opsi-layout') || 'auto';
-            ex.default_opsi_layout = mode;
-            let changedCount = 0;
-            ex.questions.forEach(q => {
-              if (q.bagian === 'PG') {
-                q.opsi_layout = mode;
-                changedCount++;
-              }
-            });
-            savePersistedUIState();
-            renderApp();
-            const labelMap = {
-              auto: 'Otomatis',
-              vertical: 'Menurun ke Bawah (1 Kolom)',
-              grid2: '2 Kolom (A-B / C-D)',
-              horizontal: 'Menyamping Sejajar (1 Baris)'
-            };
-            showToast(`Susunan opsi ${changedCount} soal PG diubah ke: ${labelMap[mode] || mode}`);
-          });
-        });
+        document.getElementById('btn-open-exam-meta')?.addEventListener('click', showExamMetaModal);
 
         // Question Field Updates
         document.querySelectorAll('.q-input').forEach(el => {
