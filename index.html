@@ -70,6 +70,12 @@
       overflow-x: hidden;
     }
 
+    [contenteditable][data-placeholder]:empty:before {
+      content: attr(data-placeholder);
+      color: #94A3B8;
+      pointer-events: none;
+    }
+
     /* Arabic Text Styling */
     .arabic-text {
       font-family: 'Amiri', serif;
@@ -2146,13 +2152,46 @@ KUNCI JAWABAN
     }
 
     // Deteksi otomatis karakter Arab untuk dibungkus font Amiri RTL agar tidak merusak teks Latin
+    function sanitizeQuestionHtml(rawHtml) {
+      const div = document.createElement('div');
+      div.innerHTML = rawHtml || '';
+      function walk(node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          return node.textContent
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return '';
+        const tag = node.tagName.toLowerCase();
+        if (tag === 'br') return '\n';
+        const inner = Array.from(node.childNodes).map(walk).join('');
+        if (tag === 'b' || tag === 'strong') return `<b>${inner}</b>`;
+        if (tag === 'i' || tag === 'em') return `<i>${inner}</i>`;
+        if (tag === 'u') return `<u>${inner}</u>`;
+        if (tag === 'div' || tag === 'p') return (inner ? inner + '\n' : '');
+        return inner;
+      }
+      return Array.from(div.childNodes).map(walk).join('').replace(/\n+$/, '');
+    }
+
+    function formatEditorRichHtml(text) {
+      if (!text) return '';
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/&lt;(\/?)(b|strong|i|em|u)&gt;/gi, '<$1$2>')
+        .replace(/\n/g, '<br>');
+    }
+
     function formatMixedText(text) {
       if (!text) return '';
       const escaped = text
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
-        .replace(/&lt;(\/?)(b|i|u)&gt;/gi, '<$1$2>');
+        .replace(/&lt;(\/?)(b|strong|i|em|u)&gt;/gi, '<$1$2>');
 
       // Regex untuk mendeteksi blok huruf Arab beserta harakatnya
       const arabicRegex = /([\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:\s+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*)/g;
@@ -3675,7 +3714,7 @@ KUNCI JAWABAN
                       <span class="hidden sm:inline text-[11px] text-emerald-600 font-semibold">Auto-RTL Arab Aktif</span>
                     </div>
                   </div>
-                  <textarea rows="2" data-q-field="pertanyaan" data-idx="${index}" placeholder="${q.bagian === 'BS' ? 'Contoh: Surah al-Ikhlas terdiri atas 4 ayat.' : q.bagian === 'MENJODOHKAN' ? 'Contoh: Malaikat yang bertugas menyampaikan wahyu' : 'Contoh: Kata كُفُوًا أَحَدٌ dibaca ....'}" class="q-input w-full px-4 py-3 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600 leading-relaxed">${q.pertanyaan}</textarea>
+                  <div contenteditable="true" data-q-rich="pertanyaan" data-idx="${index}" data-placeholder="${q.bagian === 'BS' ? 'Contoh: Surah al-Ikhlas terdiri atas 4 ayat.' : q.bagian === 'MENJODOHKAN' ? 'Contoh: Malaikat yang bertugas menyampaikan wahyu' : 'Contoh: Kata كُفُوًا أَحَدٌ dibaca ....'}" class="q-rich-input w-full min-h-[68px] px-4 py-3 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600 leading-relaxed bg-white">${formatEditorRichHtml(q.pertanyaan)}</div>
                 </div>
 
                 <!-- Preview Gambar Soal Jika Ada -->
@@ -5289,45 +5328,34 @@ KUNCI JAWABAN
         });
 
         // Question Field Updates
+        document.querySelectorAll('.q-rich-input').forEach(richEl => {
+          richEl.addEventListener('input', () => {
+            const idx = parseInt(richEl.getAttribute('data-idx'), 10);
+            if (ex.questions[idx]) {
+              ex.questions[idx].pertanyaan = sanitizeQuestionHtml(richEl.innerHTML);
+              savePersistedUIState();
+            }
+          });
+          richEl.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+            document.execCommand('insertText', false, text);
+          });
+        });
+
         document.querySelectorAll('.fmt-q-btn').forEach(btn => {
+          btn.addEventListener('mousedown', (e) => e.preventDefault());
           btn.addEventListener('click', () => {
             const tag = btn.getAttribute('data-fmt-tag');
             const idx = parseInt(btn.getAttribute('data-fmt-idx'), 10);
-            const textarea = document.querySelector(`textarea[data-q-field="pertanyaan"][data-idx="${idx}"]`);
-            if (!textarea || !ex.questions[idx]) return;
+            const richEl = document.querySelector(`.q-rich-input[data-idx="${idx}"]`);
+            if (!richEl || !ex.questions[idx]) return;
 
-            const start = textarea.selectionStart || 0;
-            const end = textarea.selectionEnd || 0;
-            const val = textarea.value || '';
-            const selected = val.slice(start, end);
-            const openTag = `<${tag}>`;
-            const closeTag = `</${tag}>`;
-
-            let newVal = '';
-            let nextSelStart = start;
-            let nextSelEnd = end;
-
-            if (selected.startsWith(openTag) && selected.endsWith(closeTag) && selected.length >= openTag.length + closeTag.length) {
-              const unwrapped = selected.slice(openTag.length, selected.length - closeTag.length);
-              newVal = val.slice(0, start) + unwrapped + val.slice(end);
-              nextSelEnd = start + unwrapped.length;
-            } else if (selected.length > 0) {
-              const wrapped = openTag + selected + closeTag;
-              newVal = val.slice(0, start) + wrapped + val.slice(end);
-              nextSelEnd = start + wrapped.length;
-            } else {
-              const placeholder = tag === 'b' ? 'teks tebal' : (tag === 'i' ? 'teks miring' : 'teks bergaris bawah');
-              const wrapped = openTag + placeholder + closeTag;
-              newVal = val.slice(0, start) + wrapped + val.slice(end);
-              nextSelStart = start + openTag.length;
-              nextSelEnd = nextSelStart + placeholder.length;
-            }
-
-            textarea.value = newVal;
-            ex.questions[idx].pertanyaan = newVal;
+            richEl.focus();
+            const cmd = tag === 'b' ? 'bold' : (tag === 'i' ? 'italic' : 'underline');
+            document.execCommand(cmd, false, null);
+            ex.questions[idx].pertanyaan = sanitizeQuestionHtml(richEl.innerHTML);
             savePersistedUIState();
-            textarea.focus();
-            textarea.setSelectionRange(nextSelStart, nextSelEnd);
           });
         });
 
