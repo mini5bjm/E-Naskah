@@ -3246,6 +3246,7 @@ KUNCI JAWABAN
                         <p class="text-[11px] text-slate-500 truncate">Oleh ${escapeHtml(ex.pembuat_nama || 'Guru')}</p>
                       </div>
                       <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" data-print-exam="${ex.id}" class="px-3 py-1.5 rounded-full bg-violet-50 hover:bg-violet-600 hover:text-white text-violet-700 text-xs font-bold transition" title="Pratinjau Soal">Pratinjau</button>
                         <button type="button" data-dl-word="${ex.id}" class="px-3 py-1.5 rounded-full bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-700 text-xs font-bold transition" title="Unduh Word">Word</button>
                         <button type="button" data-dl-pdf="${ex.id}" class="px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-bold transition" title="Unduh PDF">PDF</button>
                       </div>
@@ -3723,10 +3724,17 @@ KUNCI JAWABAN
           <!-- Control Toolbar (Sembunyi saat Print) -->
           <div class="bg-white rounded-3xl p-4 lg:p-5 border border-slate-200/80 shadow-sm mb-6 flex flex-wrap items-center justify-between gap-4 no-print">
             <div class="flex items-center gap-3">
-              <button id="btn-back-to-editor" type="button" class="px-4 py-2 rounded-full border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                <span>Kembali ke Editor</span>
-              </button>
+              ${state.currentUser?.role === 'admin' ? `
+                <button id="btn-back-to-bank" type="button" class="px-4 py-2 rounded-full border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                  <span>Kembali ke Bank Soal</span>
+                </button>
+              ` : `
+                <button id="btn-back-to-editor" type="button" class="px-4 py-2 rounded-full border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                  <span>Kembali ke Editor</span>
+                </button>
+              `}
               <select id="preview-exam-selector" class="px-4 py-2 rounded-full bg-slate-100 text-slate-800 text-xs font-bold border-0 focus:ring-2 focus:ring-blue-600">
                 ${state.exams.map(item => `<option value="${item.id}" ${item.id === ex.id ? 'selected' : ''}>${item.mapel} - Kelas ${item.kelas}</option>`).join('')}
               </select>
@@ -4110,6 +4118,9 @@ KUNCI JAWABAN
                 </div>
 
                 <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1.5">
+                  <button type="button" data-print-exam="${ex.id}" class="p-2 rounded-full bg-violet-50 hover:bg-violet-600 hover:text-white text-violet-700 transition" title="Pratinjau &amp; Cetak">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                  </button>
                   <button type="button" data-dl-word="${ex.id}" class="flex-1 py-2 px-3 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
                     <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
                     <span>Word</span>
@@ -4119,9 +4130,6 @@ KUNCI JAWABAN
                     <span>PDF</span>
                   </button>
                   ${state.currentUser?.role !== 'admin' ? `
-                    <button data-print-exam="${ex.id}" class="p-2 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-700 transition" title="Pratinjau &amp; Cetak">
-                      <i data-lucide="printer" class="w-4 h-4"></i>
-                    </button>
                     <button data-edit-exam="${ex.id}" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="Edit Soal">
                       <i data-lucide="edit-3" class="w-4 h-4"></i>
                     </button>
@@ -4487,7 +4495,7 @@ KUNCI JAWABAN
         return;
       }
 
-      if (state.currentUser.role === 'admin' && (state.activeMenu === 'editor' || state.activeMenu === 'preview')) {
+      if (state.currentUser.role === 'admin' && state.activeMenu === 'editor') {
         state.activeMenu = 'dashboard';
       }
       if (state.currentUser.role !== 'admin' && (state.activeMenu === 'guru' || state.activeMenu === 'settings')) {
@@ -5328,6 +5336,10 @@ KUNCI JAWABAN
 
         document.getElementById('btn-back-to-editor')?.addEventListener('click', () => {
           state.activeMenu = 'editor';
+          renderApp();
+        });
+        document.getElementById('btn-back-to-bank')?.addEventListener('click', () => {
+          state.activeMenu = 'bank';
           renderApp();
         });
 
