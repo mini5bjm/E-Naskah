@@ -1967,7 +1967,7 @@ KUNCI JAWABAN
       };
 
       const pgHtml = numberedPG.length ? `
-        <p style="font-weight: bold; margin: 0 0 6pt 0;">${getSectionPrefix('PG')}Berilah tanda silang (x) pada salah satu huruf ${opsiLabel} yang kamu anggap benar!</p>
+        <p style="font-weight: bold; margin: 0pt; line-height: 100%;">${getSectionPrefix('PG')}Berilah tanda silang (x) pada salah satu huruf ${opsiLabel} yang kamu anggap benar!</p>
         ${numberedPG.map(q => `
           ${renderStimulus(q)}
           <table style="width: 18cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse; page-break-inside: avoid;">
@@ -1984,7 +1984,7 @@ KUNCI JAWABAN
       ` : '';
 
       const bsHtml = numberedBS.length ? `
-        <p style="font-weight: bold; margin: 10pt 0 6pt 0;">${getSectionPrefix('BS')}Tentukan Benar (B) atau Salah (S) pada pernyataan berikut!</p>
+        <p style="font-weight: bold; margin: 6pt 0 0pt 0; line-height: 100%;">${getSectionPrefix('BS')}Tentukan Benar (B) atau Salah (S) pada pernyataan berikut!</p>
         ${numberedBS.map(q => `
           <table style="width: 18cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse;">
             <tr>
@@ -1997,7 +1997,7 @@ KUNCI JAWABAN
       ` : '';
 
       const matchHtml = numberedMatch.length ? `
-        <p style="font-weight: bold; margin: 10pt 0 6pt 0;">${getSectionPrefix('MENJODOHKAN')}Jodohkan pernyataan di sebelah kiri dengan pasangan yang tepat di sebelah kanan!</p>
+        <p style="font-weight: bold; margin: 6pt 0 0pt 0; line-height: 100%;">${getSectionPrefix('MENJODOHKAN')}Jodohkan pernyataan di sebelah kiri dengan pasangan yang tepat di sebelah kanan!</p>
         <table style="width: 18cm; table-layout: fixed; border-collapse: collapse; margin-bottom: 8pt;">
           <tr>
             <th style="border: 0.75pt solid #000; padding: 4pt; text-align: left; width: 45%;">Pernyataan / Soal</th>
@@ -2015,7 +2015,7 @@ KUNCI JAWABAN
       ` : '';
 
       const isianHtml = numberedIsian.length ? `
-        <p style="font-weight: bold; margin: 10pt 0 6pt 0;">${getSectionPrefix('ISIAN')}Isilah titik-titik di bawah ini dengan jawaban yang benar!</p>
+        <p style="font-weight: bold; margin: 6pt 0 0pt 0; line-height: 100%;">${getSectionPrefix('ISIAN')}Isilah titik-titik di bawah ini dengan jawaban yang benar!</p>
         ${numberedIsian.map(q => `
           <table style="width: 18cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse;">
             <tr>
@@ -2027,7 +2027,7 @@ KUNCI JAWABAN
       ` : '';
 
       const uraianHtml = numberedUraian.length ? `
-        <p style="font-weight: bold; margin: 10pt 0 6pt 0;">${getSectionPrefix('URAIAN')}Jawablah pertanyaan-pertanyaan di bawah ini dengan jawaban yang benar!</p>
+        <p style="font-weight: bold; margin: 6pt 0 0pt 0; line-height: 100%;">${getSectionPrefix('URAIAN')}Jawablah pertanyaan-pertanyaan di bawah ini dengan jawaban yang benar!</p>
         ${numberedUraian.map(q => `
           <table style="width: 18cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse;">
             <tr>
@@ -3685,6 +3685,10 @@ KUNCI JAWABAN
               <h1 class="text-2xl font-extrabold text-slate-900">Editor <span class="text-blue-600">Naskah & Butir Soal</span></h1>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
+              <button type="button" id="btn-open-exam-meta" class="px-5 py-2.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-md shadow-amber-500/20 flex items-center gap-2 transition">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                <span>Identitas &amp; Layout</span>
+              </button>
               <button id="btn-upload-exam" class="px-5 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 transition">
                 <i data-lucide="file-up" class="w-4 h-4"></i>
                 <span>Upload PDF / Word</span>
@@ -3700,21 +3704,7 @@ KUNCI JAWABAN
             </div>
           </div>
 
-          <!-- Ringkasan Identitas Ujian & Tombol Pop-up Pengaturan Layout -->
-          <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm mb-6 flex flex-wrap items-center justify-between gap-4">
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-              <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-bold">${escapeHtml(ex.judul_ujian)}</span>
-              <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-800 font-bold">${escapeHtml((ex.mapel || '').toUpperCase())}</span>
-              <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold">Kelas ${escapeHtml(ex.kelas)} • Sem ${escapeHtml(ex.semester)}</span>
-              <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold">TP ${escapeHtml(ex.tahun_pelajaran)}</span>
-              <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold">${ex.jumlah_kolom === 2 ? '2 Kolom' : '1 Kolom'}</span>
-              <span class="px-3 py-1 rounded-full bg-violet-50 text-violet-700 font-bold">${ex.default_opsi_jumlah || (ex.kelas === 'I' ? 2 : (ex.kelas === 'II' || ex.kelas === 'III') ? 3 : 4)} Opsi PG</span>
-            </div>
-            <button type="button" id="btn-open-exam-meta" class="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm flex items-center gap-2 transition shrink-0">
-              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-              <span>Identitas &amp; Layout</span>
-            </button>
-          </div>
+
 
           <!-- Daftar Butir Soal -->
           <div class="space-y-4 mb-6">
