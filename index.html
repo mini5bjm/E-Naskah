@@ -3251,6 +3251,12 @@ KUNCI JAWABAN
                 <span class="font-extrabold text-slate-800">${menuLabels[state.activeMenu] || 'Beranda'}</span>
               </div>
               <div class="flex items-center gap-2.5">
+                ${state.activeMenu === 'editor' && state.currentExam ? `
+                  <button type="button" id="btn-save-exam" class="px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm shadow-emerald-600/20 flex items-center gap-1.5 transition">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    <span>Simpan Naskah</span>
+                  </button>
+                ` : ''}
                 <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold ${IS_PREVIEW ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
                   <span class="w-1.5 h-1.5 rounded-full ${IS_PREVIEW ? 'bg-amber-500' : 'bg-emerald-500'}"></span>
                   ${IS_PREVIEW ? 'Mode Lokal' : 'Cloud Terhubung'}
@@ -3644,14 +3650,6 @@ KUNCI JAWABAN
         ex.judul_ujian = ex.judul_ujian.replace(/\s*\((ASAS|ASTS|ASAT|UM)\)\s*$/i, '').trim();
       }
 
-      const exCounts = {
-        PG: ex.questions.filter(q => q.bagian === 'PG').length,
-        BS: ex.questions.filter(q => q.bagian === 'BS').length,
-        MENJODOHKAN: ex.questions.filter(q => q.bagian === 'MENJODOHKAN').length,
-        ISIAN: ex.questions.filter(q => q.bagian === 'ISIAN').length,
-        URAIAN: ex.questions.filter(q => q.bagian === 'URAIAN').length
-      };
-
       return `
         <div class="max-w-5xl mx-auto p-6 lg:p-10">
           <!-- Top Action Bar (Tombol unik khusus Editor Soal) -->
@@ -3669,45 +3667,8 @@ KUNCI JAWABAN
                 <i data-lucide="shuffle" class="w-4 h-4"></i>
                 <span>Acak Soal &amp; Opsi PG</span>
               </button>
-              <button type="button" id="btn-save-exam" class="px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center gap-2 transition">
-                <i data-lucide="save" class="w-4 h-4"></i>
-                <span>Simpan Naskah</span>
-              </button>
             </div>
           </div>
-
-          <!-- Ringkasan Naskah Aktif (Tampilan Info Lengkap) -->
-          <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm mb-6 space-y-4">
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                <div class="text-[11px] font-semibold text-slate-400">Judul Ujian</div>
-                <div class="font-bold text-slate-800 mt-0.5 truncate" title="${escapeHtml(ex.judul_ujian)}">${escapeHtml(ex.judul_ujian)}</div>
-              </div>
-              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                <div class="text-[11px] font-semibold text-slate-400">Mata Pelajaran</div>
-                <div class="font-bold text-blue-700 mt-0.5 truncate">${escapeHtml(ex.mapel)}</div>
-              </div>
-              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                <div class="text-[11px] font-semibold text-slate-400">Kelas &amp; Semester</div>
-                <div class="font-bold text-slate-800 mt-0.5">Kelas ${escapeHtml(ex.kelas)} • Sem ${escapeHtml(ex.semester)} (${escapeHtml(ex.tahun_pelajaran)})</div>
-              </div>
-              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                <div class="text-[11px] font-semibold text-slate-400">Format Kertas PG</div>
-                <div class="font-bold text-emerald-700 mt-0.5">${ex.jumlah_kolom === 2 ? '2 Kolom Koran' : '1 Kolom Penuh'}</div>
-              </div>
-            </div>
-            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-[11px]">
-              <span class="font-bold text-slate-500 mr-1">Komposisi Butir:</span>
-              <span class="px-2.5 py-1 rounded-full bg-slate-900 text-white font-bold">Total ${ex.questions.length} Soal</span>
-              <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-bold">PG: ${exCounts.PG}</span>
-              <span class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 font-bold">Benar-Salah: ${exCounts.BS}</span>
-              <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 font-bold">Menjodohkan: ${exCounts.MENJODOHKAN}</span>
-              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold">Isian: ${exCounts.ISIAN}</span>
-              <span class="px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 font-bold">Uraian: ${exCounts.URAIAN}</span>
-            </div>
-          </div>
-
-
 
           <!-- Daftar Butir Soal -->
           <div class="space-y-4 mb-6">
