@@ -1943,7 +1943,7 @@ KUNCI JAWABAN
         const cellHtml = (opt, widthPct = '100%') => {
           const t = (q.opsi?.[opt] || '').trim();
           const img = q.opsi_gambar?.[opt];
-          return `<td style="width: ${widthPct}; vertical-align: top; padding: 1pt 6pt 1pt 0; word-wrap: break-word;">
+          return `<td style="width: ${widthPct}; vertical-align: top; padding: 0pt 6pt 0pt 0; word-wrap: break-word;">
             <span>${opt}.</span> ${formatMixedText(t)}
             ${img ? `<div style="margin-top: 3pt;"><img src="${img}" height="95" style="height: 95px; width: auto; border: 0.75pt solid #94a3b8;" /></div>` : ''}
           </td>`;
@@ -1951,7 +1951,7 @@ KUNCI JAWABAN
 
         if (layoutMode === 'horizontal') {
           const pct = Math.floor(100 / opts.length) + '%';
-          return `<table style="width: 100%; table-layout: fixed; margin-top: 2pt; border-collapse: collapse;"><tr>${opts.map(o => cellHtml(o, pct)).join('')}</tr></table>`;
+          return `<table style="width: 100%; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse;"><tr>${opts.map(o => cellHtml(o, pct)).join('')}</tr></table>`;
         }
         if (layoutMode === 'grid2') {
           const half = Math.ceil(opts.length / 2);
@@ -1961,16 +1961,16 @@ KUNCI JAWABAN
             const rightOpt = opts[r + half];
             rows += `<tr>${cellHtml(leftOpt, '50%')}${rightOpt ? cellHtml(rightOpt, '50%') : '<td style="width:50%;"></td>'}</tr>`;
           }
-          return `<table style="width: 100%; table-layout: fixed; margin-top: 2pt; border-collapse: collapse;">${rows}</table>`;
+          return `<table style="width: 100%; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse;">${rows}</table>`;
         }
-        return `<table style="width: 100%; table-layout: fixed; margin-top: 2pt; border-collapse: collapse;">${opts.map(o => `<tr>${cellHtml(o, '100%')}</tr>`).join('')}</table>`;
+        return `<table style="width: 100%; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse;">${opts.map(o => `<tr>${cellHtml(o, '100%')}</tr>`).join('')}</table>`;
       };
 
       const pgHtml = numberedPG.length ? `
         <p style="font-weight: bold; margin: 0 0 6pt 0;">${getSectionPrefix('PG')}Berilah tanda silang (x) pada salah satu huruf ${opsiLabel} yang kamu anggap benar!</p>
         ${numberedPG.map(q => `
           ${renderStimulus(q)}
-          <table style="width: 18cm; table-layout: fixed; margin-bottom: 2pt; border-collapse: collapse; page-break-inside: avoid;">
+          <table style="width: 18cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse; page-break-inside: avoid;">
             <tr>
               <td style="width: 22pt; vertical-align: top;">${q.displayNo}.</td>
               <td style="vertical-align: top; word-wrap: break-word;">
@@ -1986,7 +1986,7 @@ KUNCI JAWABAN
       const bsHtml = numberedBS.length ? `
         <p style="font-weight: bold; margin: 10pt 0 6pt 0;">${getSectionPrefix('BS')}Tentukan Benar (B) atau Salah (S) pada pernyataan berikut!</p>
         ${numberedBS.map(q => `
-          <table style="width: 18cm; table-layout: fixed; margin-bottom: 2pt; border-collapse: collapse;">
+          <table style="width: 18cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse;">
             <tr>
               <td style="width: 22pt; vertical-align: top;">${q.displayNo}.</td>
               <td style="vertical-align: top; word-wrap: break-word;">${formatMixedText(q.pertanyaan)}</td>
@@ -2017,7 +2017,7 @@ KUNCI JAWABAN
       const isianHtml = numberedIsian.length ? `
         <p style="font-weight: bold; margin: 10pt 0 6pt 0;">${getSectionPrefix('ISIAN')}Isilah titik-titik di bawah ini dengan jawaban yang benar!</p>
         ${numberedIsian.map(q => `
-          <table style="width: 18cm; table-layout: fixed; margin-bottom: 2pt; border-collapse: collapse;">
+          <table style="width: 18cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse;">
             <tr>
               <td style="width: 22pt; vertical-align: top;">${q.displayNo}.</td>
               <td style="vertical-align: top; word-wrap: break-word;">${formatMixedText(q.pertanyaan)}</td>
@@ -2029,7 +2029,7 @@ KUNCI JAWABAN
       const uraianHtml = numberedUraian.length ? `
         <p style="font-weight: bold; margin: 10pt 0 6pt 0;">${getSectionPrefix('URAIAN')}Jawablah pertanyaan-pertanyaan di bawah ini dengan jawaban yang benar!</p>
         ${numberedUraian.map(q => `
-          <table style="width: 18cm; table-layout: fixed; margin-bottom: 2pt; border-collapse: collapse;">
+          <table style="width: 18cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse;">
             <tr>
               <td style="width: 22pt; vertical-align: top;">${q.displayNo}.</td>
               <td style="vertical-align: top; word-wrap: break-word;">${formatMixedText(q.pertanyaan)}</td>
@@ -2068,8 +2068,8 @@ KUNCI JAWABAN
           <style>
             @page WordSection1 { size: 21cm 29.7cm; margin: 1.2cm 1.5cm; mso-header-margin: 0.5cm; mso-footer-margin: 0.5cm; }
             div.WordSection1 { page: WordSection1; }
-            body { font-family: 'Times New Roman', serif; font-size: 11.5pt; line-height: 1.25; color: #000; margin: 0; }
-            p, div { margin-top: 0pt; margin-bottom: 0pt; mso-margin-top-alt: 0pt; mso-margin-bottom-alt: 0pt; }
+            body { font-family: 'Times New Roman', serif; font-size: 11.5pt; line-height: 150%; color: #000; margin: 0; }
+            p, div, td, th { margin-top: 0pt; margin-bottom: 0pt; mso-margin-top-alt: 0pt; mso-margin-bottom-alt: 0pt; line-height: 150%; }
             .arabic-text { font-family: 'Amiri', 'Traditional Arabic', serif; font-size: 14pt; direction: rtl; }
           </style>
         </head>
