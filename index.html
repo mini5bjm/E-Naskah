@@ -2040,15 +2040,15 @@ KUNCI JAWABAN
 
       return `
         ${kopHtml}
-        <div style="text-align: center; font-weight: bold; font-size: 12pt; line-height: 1.35; margin-bottom: 8pt;">
-          <div>${escapeHtml(ex.judul_ujian)}</div>
-          <div>MATA PELAJARAN : ${escapeHtml((ex.mapel || '').toUpperCase())}</div>
-          <div>KELAS ${escapeHtml(ex.kelas)} SEMESTER ${escapeHtml(ex.semester)} TAHUN PELAJARAN ${escapeHtml(ex.tahun_pelajaran)}</div>
+        <div style="text-align: center; font-weight: bold; font-size: 12pt; line-height: 100%; margin-bottom: 6pt;">
+          <div style="line-height: 100%;">${escapeHtml(ex.judul_ujian)}</div>
+          <div style="line-height: 100%;">MATA PELAJARAN : ${escapeHtml((ex.mapel || '').toUpperCase())}</div>
+          <div style="line-height: 100%;">KELAS ${escapeHtml(ex.kelas)} SEMESTER ${escapeHtml(ex.semester)} TAHUN PELAJARAN ${escapeHtml(ex.tahun_pelajaran)}</div>
         </div>
         <table style="width: 18cm; table-layout: fixed; border-top: 1pt solid #000; border-bottom: 1.5pt solid #000; margin-bottom: 10pt; font-weight: bold; font-size: 11pt; border-collapse: collapse;">
           <tr>
-            <td style="padding: 4pt 0; text-align: left;">Nama : ........................................................................</td>
-            <td style="padding: 4pt 0; text-align: right; width: 130pt;">No. Absen : ...............</td>
+            <td style="padding: 3pt 0; text-align: left; line-height: 100%;">Nama : ........................................................................</td>
+            <td style="padding: 3pt 0; text-align: right; width: 130pt; line-height: 100%;">No. Absen : ...............</td>
           </tr>
         </table>
         ${pgHtml}${bsHtml}${matchHtml}${isianHtml}${uraianHtml}
