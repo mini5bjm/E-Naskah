@@ -148,28 +148,31 @@
       box-sizing: border-box;
     }
 
-    [data-fit-compact="true"] .sheet-img-stim {
-      max-height: var(--sheet-stim-max-h, 96px) !important;
-      height: auto !important;
-      width: auto !important;
-      max-width: 100% !important;
+    .sheet-img-stim {
+      height: var(--sheet-stim-max-h, 88px);
+      width: auto;
+      max-width: 100%;
       object-fit: contain;
+      object-position: left center;
+      display: block;
     }
 
-    [data-fit-compact="true"] .sheet-img-q {
-      max-height: var(--sheet-q-max-h, 78px) !important;
-      height: auto !important;
-      width: auto !important;
-      max-width: 100% !important;
+    .sheet-img-q {
+      height: var(--sheet-q-max-h, 72px);
+      width: auto;
+      max-width: 100%;
       object-fit: contain;
+      object-position: left center;
+      display: block;
     }
 
-    [data-fit-compact="true"] .sheet-img-opt {
-      max-height: var(--sheet-opt-max-h, 64px) !important;
-      height: auto !important;
-      width: auto !important;
-      max-width: 100% !important;
+    .sheet-img-opt {
+      height: var(--sheet-opt-max-h, 58px);
+      width: auto;
+      max-width: 100%;
       object-fit: contain;
+      object-position: left center;
+      display: block;
     }
 
     [data-fit-compact="true"] .sheet-exam-title {
@@ -1825,22 +1828,22 @@ KUNCI JAWABAN
       });
     }
 
-    function getCustomImageInlineStyle(rawW, rawH, defaultMaxH = 92, extraStyle = '') {
-      return `max-height: ${defaultMaxH}px; max-width: 100%; width: auto; height: auto; object-fit: contain;${extraStyle}`;
+    function getCustomImageInlineStyle(rawW, rawH, defaultMaxH = 72, extraStyle = '') {
+      return `height: ${defaultMaxH}px; max-width: 100%; width: auto; object-fit: contain;${extraStyle}`;
     }
 
-    function getQuestionImageInlineStyle(q, defaultMaxH = 92, extraStyle = '') {
+    function getQuestionImageInlineStyle(q, defaultMaxH = 72, extraStyle = '') {
       return getCustomImageInlineStyle(null, null, defaultMaxH, extraStyle);
     }
 
     const MAX_EXAM_PAGES = 3;
     const EXAM_FIT_PROFILES = [
-      { level: 0, label: 'Normal', fontPt: 11.5, titlePt: 12, lineHeight: 1.38, padV: 8, padBottom: 10, padH: 12, qGapPx: 7, qGapPt: 4, imgScale: 1.0, stimMaxW: 210, stimMaxH: 115, qMaxW: 155, qMaxH: 92, optMaxW: 105, optMaxH: 76, wordWidthCm: 18.6, wordWidthPx: 703 },
-      { level: 1, label: 'Ringkas', fontPt: 10.6, titlePt: 11.2, lineHeight: 1.26, padV: 7, padBottom: 7.5, padH: 11, qGapPx: 4, qGapPt: 2.5, imgScale: 0.85, stimMaxW: 175, stimMaxH: 92, qMaxW: 130, qMaxH: 74, optMaxW: 86, optMaxH: 60, wordWidthCm: 18.8, wordWidthPx: 710 },
-      { level: 2, label: 'Padat', fontPt: 9.8, titlePt: 10.4, lineHeight: 1.2, padV: 6, padBottom: 6.5, padH: 10, qGapPx: 2.5, qGapPt: 1.8, imgScale: 0.72, stimMaxW: 148, stimMaxH: 76, qMaxW: 110, qMaxH: 62, optMaxW: 72, optMaxH: 50, wordWidthCm: 19.0, wordWidthPx: 718 },
-      { level: 3, label: 'Sangat Padat', fontPt: 9.0, titlePt: 9.6, lineHeight: 1.14, padV: 5, padBottom: 5.5, padH: 9, qGapPx: 1.8, qGapPt: 1.1, imgScale: 0.58, stimMaxW: 122, stimMaxH: 62, qMaxW: 90, qMaxH: 50, optMaxW: 60, optMaxH: 42, wordWidthCm: 19.2, wordWidthPx: 726 },
-      { level: 4, label: 'Ultra Padat', fontPt: 8.2, titlePt: 8.8, lineHeight: 1.09, padV: 4.5, padBottom: 5, padH: 8.5, qGapPx: 1.2, qGapPt: 0.7, imgScale: 0.46, stimMaxW: 102, stimMaxH: 50, qMaxW: 76, qMaxH: 42, optMaxW: 50, optMaxH: 34, wordWidthCm: 19.3, wordWidthPx: 729 },
-      { level: 5, label: 'Maksimal 3 Hal', fontPt: 7.5, titlePt: 8.2, lineHeight: 1.05, padV: 4, padBottom: 4.5, padH: 8, qGapPx: 0.8, qGapPt: 0.4, imgScale: 0.36, stimMaxW: 84, stimMaxH: 40, qMaxW: 64, qMaxH: 34, optMaxW: 42, optMaxH: 28, wordWidthCm: 19.4, wordWidthPx: 733 }
+      { level: 0, label: 'Normal', fontPt: 11.5, titlePt: 12, lineHeight: 1.38, padV: 8, padBottom: 10, padH: 12, qGapPx: 7, qGapPt: 4, imgScale: 1.0, stimMaxW: 420, stimMaxH: 88, qMaxW: 360, qMaxH: 72, optMaxW: 175, optMaxH: 58, wordWidthCm: 18.6, wordWidthPx: 703 },
+      { level: 1, label: 'Ringkas', fontPt: 10.6, titlePt: 11.2, lineHeight: 1.26, padV: 7, padBottom: 7.5, padH: 11, qGapPx: 4, qGapPt: 2.5, imgScale: 0.88, stimMaxW: 380, stimMaxH: 78, qMaxW: 320, qMaxH: 64, optMaxW: 160, optMaxH: 52, wordWidthCm: 18.8, wordWidthPx: 710 },
+      { level: 2, label: 'Padat', fontPt: 9.8, titlePt: 10.4, lineHeight: 1.2, padV: 6, padBottom: 6.5, padH: 10, qGapPx: 2.5, qGapPt: 1.8, imgScale: 0.76, stimMaxW: 340, stimMaxH: 68, qMaxW: 280, qMaxH: 56, optMaxW: 145, optMaxH: 46, wordWidthCm: 19.0, wordWidthPx: 718 },
+      { level: 3, label: 'Sangat Padat', fontPt: 9.0, titlePt: 9.6, lineHeight: 1.14, padV: 5, padBottom: 5.5, padH: 9, qGapPx: 1.8, qGapPt: 1.1, imgScale: 0.65, stimMaxW: 300, stimMaxH: 58, qMaxW: 240, qMaxH: 48, optMaxW: 130, optMaxH: 40, wordWidthCm: 19.2, wordWidthPx: 726 },
+      { level: 4, label: 'Ultra Padat', fontPt: 8.2, titlePt: 8.8, lineHeight: 1.09, padV: 4.5, padBottom: 5, padH: 8.5, qGapPx: 1.2, qGapPt: 0.7, imgScale: 0.54, stimMaxW: 260, stimMaxH: 48, qMaxW: 210, qMaxH: 40, optMaxW: 115, optMaxH: 34, wordWidthCm: 19.3, wordWidthPx: 729 },
+      { level: 5, label: 'Maksimal 3 Hal', fontPt: 7.5, titlePt: 8.2, lineHeight: 1.05, padV: 4, padBottom: 4.5, padH: 8, qGapPx: 0.8, qGapPt: 0.4, imgScale: 0.45, stimMaxW: 220, stimMaxH: 40, qMaxW: 180, qMaxH: 34, optMaxW: 100, optMaxH: 28, wordWidthCm: 19.4, wordWidthPx: 733 }
     ];
 
     function getExamFitProfile(level = 0) {
@@ -1883,15 +1886,15 @@ KUNCI JAWABAN
       return formatWordContainedImageAttrs(q?.gambar_base64, imgDimMap, defaultMaxW, defaultMaxH);
     }
 
-    function formatWordContainedImageAttrs(src, imgDimMap, maxW, maxH, extraStyle = '') {
+    function formatWordContainedImageAttrs(src, imgDimMap, maxW, targetH, extraStyle = '') {
       const dim = imgDimMap && imgDimMap[src];
       if (dim && dim.w > 0 && dim.h > 0) {
-        const scale = Math.min(maxW / dim.w, maxH / dim.h, 1);
+        const scale = Math.min(maxW / dim.w, targetH / dim.h, 2.2);
         const w = Math.max(16, Math.round(dim.w * scale));
         const h = Math.max(16, Math.round(dim.h * scale));
         return `width="${w}" height="${h}" style="width: ${w}px; height: ${h}px;${extraStyle}"`;
       }
-      return `width="${maxW}" style="max-width: ${maxW}px; max-height: ${maxH}px;${extraStyle}"`;
+      return `height="${targetH}" style="height: ${targetH}px; width: auto; max-width: ${maxW}px;${extraStyle}"`;
     }
 
     function formatStimulusParagraphsHtml(text) {
@@ -4828,18 +4831,18 @@ KUNCI JAWABAN
             ${q.stimulus_teks ? `<div style="margin-bottom: 3px;">${formatStimulusParagraphsHtml(q.stimulus_teks)}</div>` : ''}
             ${q.stimulus_gambar ? `
               <div style="margin: 3px 0;">
-                <img class="sheet-img-stim" src="${q.stimulus_gambar}" style="${getCustomImageInlineStyle(q.stimulus_gambar_width, q.stimulus_gambar_height, 115)}" />
+                <img class="sheet-img-stim" src="${q.stimulus_gambar}" />
               </div>
             ` : ''}
           </div>
         `;
       };
 
-      const renderStemAndImage = (q, defaultMaxH = 92, extraStyle = '') => `
+      const renderStemAndImage = (q, defaultMaxH = 72, extraStyle = '') => `
         <div>${formatMixedText(q.pertanyaan)}</div>
         ${q.gambar_base64 ? `
           <div style="margin: 4px 0;">
-            <img class="sheet-img-q" src="${q.gambar_base64}" style="${getQuestionImageInlineStyle(q, defaultMaxH, extraStyle)}" />
+            <img class="sheet-img-q" src="${q.gambar_base64}" style="${extraStyle}" />
           </div>
         ` : ''}
         ${(q.gambar_base64 && q.pertanyaan_bawah) ? `<div style="margin-top: 2px;">${formatMixedText(q.pertanyaan_bawah)}</div>` : ''}
@@ -4945,7 +4948,7 @@ KUNCI JAWABAN
                           <span style="flex-shrink: 0; font-weight: ${includeAnswerKey && q.kunci_jawaban === opt ? 'bold' : 'normal'}; text-decoration: ${includeAnswerKey && q.kunci_jawaban === opt ? 'underline' : 'none'};">${opt}.</span>
                           <div style="flex: 1; word-break: break-word; min-width: 0;">
                             ${optText ? `<div>${formatMixedText(optText)}</div>` : ''}
-                            ${optImg ? `<img class="sheet-img-opt" src="${optImg}" style="max-height: ${layoutMode === 'horizontal' && opts.length >= 4 ? '66px' : '76px'}; height: auto; width: auto; max-width: 100%; object-fit: contain; display: block; margin-top: ${optText ? '3px' : '0'}; border: 0.75pt solid #94a3b8; border-radius: 5px; background: #fff;" />` : ''}
+                            ${optImg ? `<img class="sheet-img-opt" src="${optImg}" style="margin-top: ${optText ? '3px' : '0'}; border: 0.75pt solid #94a3b8; border-radius: 5px; background: #fff;" />` : ''}
                           </div>
                         </div>
                       `;
