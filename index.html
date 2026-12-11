@@ -1784,9 +1784,9 @@ KUNCI JAWABAN
       });
     }
 
-    function getQuestionImageInlineStyle(q, defaultMaxH = 115, extraStyle = '') {
-      const w = parseInt(q?.gambar_width, 10);
-      const h = parseInt(q?.gambar_height, 10);
+    function getCustomImageInlineStyle(rawW, rawH, defaultMaxH = 115, extraStyle = '') {
+      const w = parseInt(rawW, 10);
+      const h = parseInt(rawH, 10);
       if (w > 0 && h > 0) {
         return `width: ${w}px; height: ${h}px; max-width: 100%;${extraStyle}`;
       }
@@ -1799,10 +1799,13 @@ KUNCI JAWABAN
       return `max-height: ${defaultMaxH}px; max-width: 100%; width: auto; object-fit: contain;${extraStyle}`;
     }
 
-    function formatWordQuestionImageAttrs(q, imgDimMap, defaultMaxW = 180, defaultMaxH = 110) {
-      const src = q?.gambar_base64;
-      const customW = parseInt(q?.gambar_width, 10);
-      const customH = parseInt(q?.gambar_height, 10);
+    function getQuestionImageInlineStyle(q, defaultMaxH = 115, extraStyle = '') {
+      return getCustomImageInlineStyle(q?.gambar_width, q?.gambar_height, defaultMaxH, extraStyle);
+    }
+
+    function formatWordCustomImageAttrs(src, rawW, rawH, imgDimMap, defaultMaxW = 180, defaultMaxH = 110) {
+      const customW = parseInt(rawW, 10);
+      const customH = parseInt(rawH, 10);
       const dim = imgDimMap && src ? imgDimMap[src] : null;
       const clampW = (val) => Math.min(650, Math.max(20, val));
 
@@ -1827,6 +1830,10 @@ KUNCI JAWABAN
         return `height="${h}" style="height: ${h}px;"`;
       }
       return formatWordContainedImageAttrs(src, imgDimMap, defaultMaxW, defaultMaxH);
+    }
+
+    function formatWordQuestionImageAttrs(q, imgDimMap, defaultMaxW = 180, defaultMaxH = 110) {
+      return formatWordCustomImageAttrs(q?.gambar_base64, q?.gambar_width, q?.gambar_height, imgDimMap, defaultMaxW, defaultMaxH);
     }
 
     function formatWordContainedImageAttrs(src, imgDimMap, maxW, maxH, extraStyle = '') {
@@ -1870,7 +1877,7 @@ KUNCI JAWABAN
           <div style="margin-top: 6pt; margin-bottom: 6pt; page-break-inside: avoid;">
             ${q.stimulus_judul ? `<div style="font-weight: bold; margin-bottom: 3pt;">${formatMixedText(q.stimulus_judul)}</div>` : ''}
             ${q.stimulus_teks ? `<div style="margin-bottom: 3pt; text-align: justify;">${formatMixedText(q.stimulus_teks)}</div>` : ''}
-            ${q.stimulus_gambar ? `<div style="margin: 4pt 0;"><img src="${q.stimulus_gambar}" ${formatWordContainedImageAttrs(q.stimulus_gambar, imgDimMap, 240, 130)} /></div>` : ''}
+            ${q.stimulus_gambar ? `<div style="margin: 4pt 0;"><img src="${q.stimulus_gambar}" ${formatWordCustomImageAttrs(q.stimulus_gambar, q.stimulus_gambar_width, q.stimulus_gambar_height, imgDimMap, 240, 130)} /></div>` : ''}
           </div>
         `;
       };
@@ -4039,6 +4046,33 @@ KUNCI JAWABAN
         </button>
       `).join('');
 
+      const renderImageSizePanelHtml = ({ index, target, src, wVal, hVal, defaultMaxH, removeAttr, removeLabel, altLabel, presets }) => `
+        <div class="w-full p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="flex flex-wrap items-center gap-3">
+            <img src="${src}" alt="${altLabel}" data-img-preview="${target}_${index}" style="${getCustomImageInlineStyle(wVal, hVal, defaultMaxH)}" class="rounded-xl border border-slate-200 bg-white max-w-full" />
+            <button type="button" ${removeAttr}="${index}" class="px-3 py-1.5 rounded-full bg-rose-100 text-rose-700 text-xs font-bold hover:bg-rose-200 transition">
+              ${removeLabel}
+            </button>
+          </div>
+          <div class="pt-2 border-t border-slate-200/80 flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-bold text-slate-600">Ukuran Gambar:</span>
+            <label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-slate-200">
+              <span class="text-[11px] font-semibold text-slate-500">Lebar</span>
+              <input type="number" min="40" max="650" step="10" data-img-dim-target="${target}" data-img-dim-axis="width" data-idx="${index}" value="${wVal || ''}" placeholder="Auto" class="q-img-dim-input w-16 text-xs font-bold text-slate-800 focus:outline-none bg-transparent" />
+              <span class="text-[10px] text-slate-400">px</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-slate-200">
+              <span class="text-[11px] font-semibold text-slate-500">Tinggi</span>
+              <input type="number" min="30" max="450" step="10" data-img-dim-target="${target}" data-img-dim-axis="height" data-idx="${index}" value="${hVal || ''}" placeholder="Auto" class="q-img-dim-input w-16 text-xs font-bold text-slate-800 focus:outline-none bg-transparent" />
+              <span class="text-[10px] text-slate-400">px</span>
+            </label>
+            <div class="flex flex-wrap items-center gap-1">
+              ${presets.map(p => `<button type="button" data-img-preset-target="${target}" data-img-preset-w="${p.w}" data-idx="${index}" class="q-img-preset-btn px-2.5 py-1 rounded-full ${p.w === 'auto' ? 'bg-slate-100 hover:bg-slate-200 text-slate-600' : 'bg-white hover:bg-blue-50 text-slate-600 hover:text-blue-700 border border-slate-200'} text-[11px] font-bold transition">${p.label}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
       return `
         <div class="max-w-5xl mx-auto p-6 lg:p-10">
           <!-- Top Action Bar (Tombol unik khusus Editor Soal) -->
@@ -4146,18 +4180,29 @@ KUNCI JAWABAN
                       <label class="block text-[11px] font-semibold text-slate-600">Isi Teks Bacaan / Kutipan (Opsional, mendukung Arab &amp; Latin)</label>
                       <div contenteditable="true" data-q-rich="stimulus_teks" data-idx="${index}" data-placeholder="Tuliskan teks bacaan atau kutipan di sini jika pengantar berupa teks..." class="q-rich-input w-full min-h-[76px] px-3.5 py-2 rounded-xl border border-blue-200 bg-white text-sm focus:outline-none focus:border-blue-600 leading-relaxed">${formatEditorRichHtml(q.stimulus_teks)}</div>
                     </div>
-                    <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex flex-wrap items-start gap-3">
                       <label class="cursor-pointer px-3.5 py-1.5 rounded-full bg-white border border-blue-200 hover:bg-blue-100 text-blue-700 text-xs font-bold flex items-center gap-1.5 transition">
                         <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
                         <span>${q.stimulus_gambar ? 'Ganti Gambar Pengantar' : '+ Gambar Pengantar'}</span>
                         <input type="file" accept="image/*" data-stim-img-idx="${index}" class="stim-img-input hidden" />
                       </label>
-                      ${q.stimulus_gambar ? `
-                        <div class="inline-flex items-center gap-2 bg-white p-1.5 rounded-xl border border-blue-200">
-                          <img src="${q.stimulus_gambar}" alt="Gambar Pengantar" class="max-h-20 rounded-lg object-contain" />
-                          <button type="button" data-remove-stim-img="${index}" class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold hover:bg-rose-200 transition">Hapus</button>
-                        </div>
-                      ` : ''}
+                      ${q.stimulus_gambar ? renderImageSizePanelHtml({
+                        index,
+                        target: 'stimulus',
+                        src: q.stimulus_gambar,
+                        wVal: q.stimulus_gambar_width,
+                        hVal: q.stimulus_gambar_height,
+                        defaultMaxH: 112,
+                        removeAttr: 'data-remove-stim-img',
+                        removeLabel: 'Hapus Gambar Pengantar',
+                        altLabel: 'Gambar Pengantar',
+                        presets: [
+                          { label: 'Kecil', w: 180 },
+                          { label: 'Sedang', w: 280 },
+                          { label: 'Besar', w: 420 },
+                          { label: 'Otomatis', w: 'auto' }
+                        ]
+                      }) : ''}
                     </div>
                   </div>
                 ` : ''}
@@ -4178,35 +4223,23 @@ KUNCI JAWABAN
                       <span>${q.gambar_base64 ? 'Ganti Gambar Soal' : '+ Gambar Soal'}</span>
                       <input type="file" accept="image/*" data-img-idx="${index}" class="q-img-input hidden" />
                     </label>
-                    ${q.gambar_base64 ? `
-                      <div class="w-full p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-                        <div class="flex flex-wrap items-center gap-3">
-                          <img src="${q.gambar_base64}" alt="Gambar Soal" data-q-img-preview="${index}" style="${getQuestionImageInlineStyle(q, 112)}" class="rounded-xl border border-slate-200 bg-white max-w-full" />
-                          <button type="button" data-remove-img="${index}" class="px-3 py-1.5 rounded-full bg-rose-100 text-rose-700 text-xs font-bold hover:bg-rose-200 transition">
-                            Hapus Gambar Soal
-                          </button>
-                        </div>
-                        <div class="pt-2 border-t border-slate-200/80 flex flex-wrap items-center gap-2 text-xs">
-                          <span class="font-bold text-slate-600">Ukuran Gambar:</span>
-                          <label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-slate-200">
-                            <span class="text-[11px] font-semibold text-slate-500">Lebar</span>
-                            <input type="number" min="40" max="650" step="10" data-q-img-dim="gambar_width" data-idx="${index}" value="${q.gambar_width || ''}" placeholder="Auto" class="q-img-dim-input w-16 text-xs font-bold text-slate-800 focus:outline-none bg-transparent" />
-                            <span class="text-[10px] text-slate-400">px</span>
-                          </label>
-                          <label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-slate-200">
-                            <span class="text-[11px] font-semibold text-slate-500">Tinggi</span>
-                            <input type="number" min="30" max="450" step="10" data-q-img-dim="gambar_height" data-idx="${index}" value="${q.gambar_height || ''}" placeholder="Auto" class="q-img-dim-input w-16 text-xs font-bold text-slate-800 focus:outline-none bg-transparent" />
-                            <span class="text-[10px] text-slate-400">px</span>
-                          </label>
-                          <div class="flex flex-wrap items-center gap-1">
-                            <button type="button" data-q-img-preset-w="140" data-idx="${index}" class="q-img-preset-btn px-2.5 py-1 rounded-full bg-white hover:bg-blue-50 text-slate-600 hover:text-blue-700 border border-slate-200 text-[11px] font-bold transition">Kecil</button>
-                            <button type="button" data-q-img-preset-w="240" data-idx="${index}" class="q-img-preset-btn px-2.5 py-1 rounded-full bg-white hover:bg-blue-50 text-slate-600 hover:text-blue-700 border border-slate-200 text-[11px] font-bold transition">Sedang</button>
-                            <button type="button" data-q-img-preset-w="360" data-idx="${index}" class="q-img-preset-btn px-2.5 py-1 rounded-full bg-white hover:bg-blue-50 text-slate-600 hover:text-blue-700 border border-slate-200 text-[11px] font-bold transition">Besar</button>
-                            <button type="button" data-q-img-preset-w="auto" data-idx="${index}" class="q-img-preset-btn px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold transition">Otomatis</button>
-                          </div>
-                        </div>
-                      </div>
-                    ` : ''}
+                    ${q.gambar_base64 ? renderImageSizePanelHtml({
+                      index,
+                      target: 'question',
+                      src: q.gambar_base64,
+                      wVal: q.gambar_width,
+                      hVal: q.gambar_height,
+                      defaultMaxH: 112,
+                      removeAttr: 'data-remove-img',
+                      removeLabel: 'Hapus Gambar Soal',
+                      altLabel: 'Gambar Soal',
+                      presets: [
+                        { label: 'Kecil', w: 140 },
+                        { label: 'Sedang', w: 240 },
+                        { label: 'Besar', w: 360 },
+                        { label: 'Otomatis', w: 'auto' }
+                      ]
+                    }) : ''}
                   </div>
                   ${q.gambar_base64 ? `
                     <div class="mt-3">
@@ -4375,7 +4408,7 @@ KUNCI JAWABAN
             ${q.stimulus_teks ? `<div style="margin-bottom: 4px; text-align: justify;">${formatMixedText(q.stimulus_teks)}</div>` : ''}
             ${q.stimulus_gambar ? `
               <div style="margin: 4px 0;">
-                <img src="${q.stimulus_gambar}" style="max-height: 140px; max-width: 100%; object-fit: contain; border: 0.5pt solid #cbd5e1; border-radius: 6px; padding: 2px;" />
+                <img src="${q.stimulus_gambar}" style="${getCustomImageInlineStyle(q.stimulus_gambar_width, q.stimulus_gambar_height, 140)}" />
               </div>
             ` : ''}
           </div>
@@ -4711,7 +4744,7 @@ KUNCI JAWABAN
             ${q.stimulus_teks ? `<div style="margin-bottom: 4px; text-align: justify;">${formatMixedText(q.stimulus_teks)}</div>` : ''}
             ${q.stimulus_gambar ? `
               <div style="margin: 4px 0;">
-                <img src="${q.stimulus_gambar}" style="max-height: 140px; max-width: 100%; object-fit: contain; border: 0.5pt solid #cbd5e1; border-radius: 6px; padding: 2px;" />
+                <img src="${q.stimulus_gambar}" style="${getCustomImageInlineStyle(q.stimulus_gambar_width, q.stimulus_gambar_height, 140)}" />
               </div>
             ` : ''}
           </div>
@@ -6475,6 +6508,8 @@ KUNCI JAWABAN
             q.stimulus_judul = '';
             q.stimulus_teks = '';
             q.stimulus_gambar = null;
+            q.stimulus_gambar_width = null;
+            q.stimulus_gambar_height = null;
             renderApp();
           });
         });
@@ -6500,6 +6535,8 @@ KUNCI JAWABAN
           btn.addEventListener('click', () => {
             const idx = parseInt(btn.getAttribute('data-remove-stim-img'));
             ex.questions[idx].stimulus_gambar = null;
+            ex.questions[idx].stimulus_gambar_width = null;
+            ex.questions[idx].stimulus_gambar_height = null;
             renderApp();
           });
         });
@@ -6553,19 +6590,26 @@ KUNCI JAWABAN
           });
         });
 
-        // Image Size Controls on Question (Lebar & Tinggi + Preset)
+        // Unified Image Size Controls (Gambar Pengantar & Gambar Soal)
+        const getDimFieldsForTarget = (target) => target === 'stimulus'
+          ? { w: 'stimulus_gambar_width', h: 'stimulus_gambar_height', defMaxH: 112 }
+          : { w: 'gambar_width', h: 'gambar_height', defMaxH: 112 };
+
         document.querySelectorAll('.q-img-dim-input').forEach(inp => {
           inp.addEventListener('input', (e) => {
             const idx = parseInt(inp.getAttribute('data-idx'), 10);
-            const field = inp.getAttribute('data-q-img-dim');
+            const target = inp.getAttribute('data-img-dim-target') || 'question';
+            const axis = inp.getAttribute('data-img-dim-axis') || 'width';
+            const cfg = getDimFieldsForTarget(target);
+            const field = axis === 'height' ? cfg.h : cfg.w;
             const rawVal = e.target.value.trim();
             const parsed = parseInt(rawVal, 10);
             if (!ex.questions[idx]) return;
             ex.questions[idx][field] = (rawVal && parsed > 0) ? parsed : null;
             savePersistedUIState();
-            const previewImg = document.querySelector(`img[data-q-img-preview="${idx}"]`);
+            const previewImg = document.querySelector(`img[data-img-preview="${target}_${idx}"]`);
             if (previewImg) {
-              previewImg.setAttribute('style', getQuestionImageInlineStyle(ex.questions[idx], 112));
+              previewImg.setAttribute('style', getCustomImageInlineStyle(ex.questions[idx][cfg.w], ex.questions[idx][cfg.h], cfg.defMaxH));
             }
           });
         });
@@ -6573,14 +6617,16 @@ KUNCI JAWABAN
         document.querySelectorAll('.q-img-preset-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             const idx = parseInt(btn.getAttribute('data-idx'), 10);
-            const presetW = btn.getAttribute('data-q-img-preset-w');
+            const target = btn.getAttribute('data-img-preset-target') || 'question';
+            const presetW = btn.getAttribute('data-img-preset-w');
+            const cfg = getDimFieldsForTarget(target);
             if (!ex.questions[idx]) return;
             if (presetW === 'auto') {
-              ex.questions[idx].gambar_width = null;
-              ex.questions[idx].gambar_height = null;
+              ex.questions[idx][cfg.w] = null;
+              ex.questions[idx][cfg.h] = null;
             } else {
-              ex.questions[idx].gambar_width = parseInt(presetW, 10);
-              ex.questions[idx].gambar_height = null;
+              ex.questions[idx][cfg.w] = parseInt(presetW, 10);
+              ex.questions[idx][cfg.h] = null;
             }
             savePersistedUIState();
             renderApp();
