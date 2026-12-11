@@ -1901,6 +1901,12 @@ KUNCI JAWABAN
         return `<table style="width: 100%; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse;">${opts.map(o => `<tr>${cellHtml(o, '100%')}</tr>`).join('')}</table>`;
       };
 
+      const renderWordStemAndImage = (q) => `
+        <div>${formatMixedText(q.pertanyaan)}</div>
+        ${q.gambar_base64 ? `<div style="margin: 4pt 0;"><img src="${q.gambar_base64}" ${formatWordContainedImageAttrs(q.gambar_base64, imgDimMap, 180, 110)} /></div>` : ''}
+        ${q.pertanyaan_bawah ? `<div style="margin-top: 2pt;">${formatMixedText(q.pertanyaan_bawah)}</div>` : ''}
+      `;
+
       const pgHtml = numberedPG.length ? `
         <p style="font-weight: bold; margin: 0pt 0pt 6pt 0pt; mso-margin-bottom-alt: 6pt; line-height: 100%;">${getSectionPrefix('PG')}Berilah tanda silang (x) pada salah satu huruf ${opsiLabel} yang kamu anggap benar!</p>
         ${numberedPG.map(q => `
@@ -1909,8 +1915,7 @@ KUNCI JAWABAN
             <tr>
               <td style="width: 22pt; vertical-align: top;">${q.displayNo}.</td>
               <td style="vertical-align: top; word-wrap: break-word;">
-                <div>${formatMixedText(q.pertanyaan)}</div>
-                ${q.gambar_base64 ? `<div style="margin: 4pt 0;"><img src="${q.gambar_base64}" ${formatWordContainedImageAttrs(q.gambar_base64, imgDimMap, 180, 110)} /></div>` : ''}
+                ${renderWordStemAndImage(q)}
                 ${renderPgOptionsTable(q)}
               </td>
             </tr>
@@ -1924,7 +1929,7 @@ KUNCI JAWABAN
           <table style="width: 18cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse;">
             <tr>
               <td style="width: 22pt; vertical-align: top;">${q.displayNo}.</td>
-              <td style="vertical-align: top; word-wrap: break-word;">${formatMixedText(q.pertanyaan)}</td>
+              <td style="vertical-align: top; word-wrap: break-word;">${renderWordStemAndImage(q)}</td>
               <td style="width: 55pt; text-align: right; vertical-align: top; font-weight: bold;">( B / S )</td>
             </tr>
           </table>
@@ -1941,7 +1946,7 @@ KUNCI JAWABAN
           </tr>
           ${numberedMatch.map((q, idx) => `
             <tr>
-              <td style="border: 0.75pt solid #000; padding: 4pt;">${q.displayNo}. ${formatMixedText(q.pertanyaan)}</td>
+              <td style="border: 0.75pt solid #000; padding: 4pt;">${q.displayNo}. ${renderWordStemAndImage(q)}</td>
               <td style="border: 0.75pt solid #000; padding: 4pt; text-align: center;">( ...... )</td>
               <td style="border: 0.75pt solid #000; padding: 4pt;">${String.fromCharCode(65 + idx)}. ${formatMixedText(q.pasangan || q.kunci_jawaban || '')}</td>
             </tr>
@@ -1955,7 +1960,7 @@ KUNCI JAWABAN
           <table style="width: 18cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse;">
             <tr>
               <td style="width: 22pt; vertical-align: top;">${q.displayNo}.</td>
-              <td style="vertical-align: top; word-wrap: break-word;">${formatMixedText(q.pertanyaan)}</td>
+              <td style="vertical-align: top; word-wrap: break-word;">${renderWordStemAndImage(q)}</td>
             </tr>
           </table>
         `).join('')}
@@ -1967,7 +1972,7 @@ KUNCI JAWABAN
           <table style="width: 18cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse;">
             <tr>
               <td style="width: 22pt; vertical-align: top;">${q.displayNo}.</td>
-              <td style="vertical-align: top; word-wrap: break-word;">${formatMixedText(q.pertanyaan)}</td>
+              <td style="vertical-align: top; word-wrap: break-word;">${renderWordStemAndImage(q)}</td>
             </tr>
           </table>
         `).join('')}
@@ -4129,6 +4134,12 @@ KUNCI JAWABAN
                       </div>
                     ` : ''}
                   </div>
+                  ${q.gambar_base64 ? `
+                    <div class="mt-3">
+                      <label class="block text-[11px] font-semibold text-slate-500 mb-1">Teks Lanjutan di Bawah Gambar (Opsional — misal: Kalimat matematika yang sesuai gambar itu adalah ....)</label>
+                      <div contenteditable="true" data-q-rich="pertanyaan_bawah" data-idx="${index}" data-placeholder="Contoh: Kalimat matematika yang sesuai gambar itu adalah ...." class="q-rich-input w-full min-h-[44px] px-4 py-2.5 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600 leading-relaxed bg-white">${formatEditorRichHtml(q.pertanyaan_bawah)}</div>
+                    </div>
+                  ` : ''}
                 </div>
 
                 <!-- Input Opsi & Kunci Jawaban Sesuai Jenis Soal -->
@@ -4393,6 +4404,7 @@ KUNCI JAWABAN
                         <img src="${q.gambar_base64}" style="max-height: 115px; max-width: 100%; object-fit: contain; border: 0.5pt solid #ccc; padding: 2px;" />
                       </div>
                     ` : ''}
+                    ${q.pertanyaan_bawah ? `<div style="margin-top: 2px;">${formatMixedText(q.pertanyaan_bawah)}</div>` : ''}
                     <div style="margin-top: ${hasImgOpt ? '8px' : '4px'}; ${optGridStyle}">
                       ${opts.map(opt => {
           const optText = (q.opsi?.[opt] || '').trim();
@@ -4440,6 +4452,7 @@ KUNCI JAWABAN
                           <img src="${q.gambar_base64}" style="max-height: 110px; max-width: 100%; object-fit: contain;" />
                         </div>
                       ` : ''}
+                      ${q.pertanyaan_bawah ? `<div style="margin-top: 2px;">${formatMixedText(q.pertanyaan_bawah)}</div>` : ''}
                     </div>
                   </div>
                   <div style="flex-shrink: 0; font-weight: bold; white-space: nowrap;">
@@ -4480,6 +4493,7 @@ KUNCI JAWABAN
                                 <img src="${q.gambar_base64}" style="max-height: 90px; max-width: 100%; object-fit: contain;" />
                               </div>
                             ` : ''}
+                            ${q.pertanyaan_bawah ? `<div style="margin-top: 2px;">${formatMixedText(q.pertanyaan_bawah)}</div>` : ''}
                           </div>
                         </div>
                       </td>
@@ -4517,6 +4531,7 @@ KUNCI JAWABAN
                         <img src="${q.gambar_base64}" style="max-height: 110px; max-width: 100%; object-fit: contain;" />
                       </div>
                     ` : ''}
+                    ${q.pertanyaan_bawah ? `<div style="margin-top: 2px;">${formatMixedText(q.pertanyaan_bawah)}</div>` : ''}
                     ${includeAnswerKey ? `<div style="font-size: 9.5pt; font-weight: bold; color: #000; margin-top: 2px;">[Kunci: ${q.kunci_jawaban}]</div>` : ''}
                   </div>
                 </div>
@@ -4541,6 +4556,7 @@ KUNCI JAWABAN
                         <img src="${q.gambar_base64}" style="max-height: 110px; max-width: 100%; object-fit: contain;" />
                       </div>
                     ` : ''}
+                    ${q.pertanyaan_bawah ? `<div style="margin-top: 2px;">${formatMixedText(q.pertanyaan_bawah)}</div>` : ''}
                     ${includeAnswerKey ? `<div style="font-size: 9.5pt; font-weight: bold; color: #000; margin-top: 2px;">[Kunci: ${q.kunci_jawaban}]</div>` : ''}
                   </div>
                 </div>
@@ -6172,6 +6188,7 @@ KUNCI JAWABAN
         const getRichTargetLabel = (field, opt) => {
           if (field === 'stimulus_judul') return 'Perintah Pengantar';
           if (field === 'stimulus_teks') return 'Isi Pengantar';
+          if (field === 'pertanyaan_bawah') return 'Teks Bawah Gambar';
           if (field === 'opsi') return `Pilihan ${opt || ''}`;
           return 'Pertanyaan';
         };
