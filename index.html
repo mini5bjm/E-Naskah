@@ -116,13 +116,14 @@
       background: #FFFFFF;
       width: 210mm;
       min-height: 297mm;
-      padding: 8mm 12mm 10mm 12mm;
+      padding: var(--sheet-pad, 8mm 12mm 10mm 12mm);
       margin: 0 auto;
       box-shadow: 0 20px 40px rgba(15, 23, 42, 0.12);
       color: #000000;
       font-family: 'Times New Roman', Times, serif;
-      font-size: 11.5pt;
-      line-height: 1.38;
+      font-size: var(--sheet-font-size, 11.5pt);
+      line-height: var(--sheet-line-height, 1.38);
+      box-sizing: border-box;
     }
 
     .exam-pages-stack {
@@ -137,14 +138,54 @@
       background: #FFFFFF;
       width: 210mm;
       min-height: 297mm;
-      padding: 8mm 12mm 10mm 12mm;
+      padding: var(--sheet-pad, 8mm 12mm 10mm 12mm);
       margin: 0 auto;
       box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22);
       color: #000000;
       font-family: 'Times New Roman', Times, serif;
-      font-size: 11.5pt;
-      line-height: 1.38;
+      font-size: var(--sheet-font-size, 11.5pt);
+      line-height: var(--sheet-line-height, 1.38);
       box-sizing: border-box;
+    }
+
+    [data-fit-compact="true"] .sheet-img-stim {
+      max-height: var(--sheet-stim-max-h, 96px) !important;
+      height: auto !important;
+      width: auto !important;
+      max-width: 100% !important;
+      object-fit: contain;
+    }
+
+    [data-fit-compact="true"] .sheet-img-q {
+      max-height: var(--sheet-q-max-h, 78px) !important;
+      height: auto !important;
+      width: auto !important;
+      max-width: 100% !important;
+      object-fit: contain;
+    }
+
+    [data-fit-compact="true"] .sheet-img-opt {
+      max-height: var(--sheet-opt-max-h, 64px) !important;
+      height: auto !important;
+      width: auto !important;
+      max-width: 100% !important;
+      object-fit: contain;
+    }
+
+    [data-fit-compact="true"] .sheet-exam-title {
+      font-size: var(--sheet-title-size, 11pt) !important;
+      line-height: 1.2 !important;
+      margin-bottom: 3px !important;
+    }
+
+    [data-fit-compact="true"] .sheet-identity-bar {
+      padding: 2px 0 !important;
+      margin-bottom: 4px !important;
+      font-size: var(--sheet-font-size, 10.5pt) !important;
+    }
+
+    [data-fit-compact="true"] .sheet-kop-wrap {
+      margin-bottom: 3px !important;
     }
 
     .exam-page-badge {
@@ -174,7 +215,7 @@
     .question-item {
       break-inside: avoid;
       page-break-inside: avoid;
-      margin-bottom: 7px;
+      margin-bottom: var(--sheet-q-gap, 7px);
     }
 
     /* Animasi Loading & Aksi Overlay */
@@ -1803,18 +1844,62 @@ KUNCI JAWABAN
       return getCustomImageInlineStyle(q?.gambar_width, q?.gambar_height, defaultMaxH, extraStyle);
     }
 
-    function formatWordCustomImageAttrs(src, rawW, rawH, imgDimMap, defaultMaxW = 180, defaultMaxH = 110) {
+    const MAX_EXAM_PAGES = 4;
+    const EXAM_FIT_PROFILES = [
+      { level: 0, label: 'Normal', fontPt: 11.5, titlePt: 12, lineHeight: 1.38, padV: 8, padBottom: 10, padH: 12, qGapPx: 7, qGapPt: 4, imgScale: 1.0, stimMaxW: 210, stimMaxH: 115, qMaxW: 155, qMaxH: 92, optMaxW: 105, optMaxH: 76, wordWidthCm: 18.6, wordWidthPx: 703 },
+      { level: 1, label: 'Ringkas', fontPt: 10.7, titlePt: 11.2, lineHeight: 1.28, padV: 7, padBottom: 8, padH: 11, qGapPx: 4.5, qGapPt: 2.8, imgScale: 0.85, stimMaxW: 180, stimMaxH: 96, qMaxW: 135, qMaxH: 78, optMaxW: 90, optMaxH: 64, wordWidthCm: 18.8, wordWidthPx: 710 },
+      { level: 2, label: 'Padat', fontPt: 10.0, titlePt: 10.5, lineHeight: 1.22, padV: 6, padBottom: 7, padH: 10, qGapPx: 3, qGapPt: 2.0, imgScale: 0.72, stimMaxW: 155, stimMaxH: 80, qMaxW: 115, qMaxH: 66, optMaxW: 78, optMaxH: 54, wordWidthCm: 19.0, wordWidthPx: 718 },
+      { level: 3, label: 'Sangat Padat', fontPt: 9.2, titlePt: 9.8, lineHeight: 1.16, padV: 5.5, padBottom: 6, padH: 9, qGapPx: 2, qGapPt: 1.3, imgScale: 0.58, stimMaxW: 130, stimMaxH: 66, qMaxW: 96, qMaxH: 54, optMaxW: 66, optMaxH: 46, wordWidthCm: 19.2, wordWidthPx: 726 },
+      { level: 4, label: 'Ultra Padat', fontPt: 8.5, titlePt: 9.2, lineHeight: 1.12, padV: 5, padBottom: 5.5, padH: 8.5, qGapPx: 1.5, qGapPt: 0.9, imgScale: 0.48, stimMaxW: 110, stimMaxH: 54, qMaxW: 82, qMaxH: 45, optMaxW: 56, optMaxH: 38, wordWidthCm: 19.3, wordWidthPx: 729 },
+      { level: 5, label: 'Maksimal 4 Hal', fontPt: 7.8, titlePt: 8.6, lineHeight: 1.07, padV: 4.5, padBottom: 5, padH: 8, qGapPx: 1, qGapPt: 0.5, imgScale: 0.38, stimMaxW: 92, stimMaxH: 44, qMaxW: 70, qMaxH: 38, optMaxW: 48, optMaxH: 32, wordWidthCm: 19.4, wordWidthPx: 733 }
+    ];
+
+    function getExamFitProfile(level = 0) {
+      const idx = Math.max(0, Math.min(EXAM_FIT_PROFILES.length - 1, Number(level) || 0));
+      return EXAM_FIT_PROFILES[idx];
+    }
+
+    function applyFitProfileToSheet(sheet, level = 0) {
+      if (!sheet) return getExamFitProfile(0);
+      const p = getExamFitProfile(level);
+      sheet.style.setProperty('--sheet-pad', `${p.padV}mm ${p.padH}mm ${p.padBottom}mm ${p.padH}mm`);
+      sheet.style.setProperty('--sheet-font-size', `${p.fontPt}pt`);
+      sheet.style.setProperty('--sheet-title-size', `${p.titlePt}pt`);
+      sheet.style.setProperty('--sheet-line-height', String(p.lineHeight));
+      sheet.style.setProperty('--sheet-q-gap', `${p.qGapPx}px`);
+      sheet.style.setProperty('--sheet-stim-max-h', `${p.stimMaxH}px`);
+      sheet.style.setProperty('--sheet-q-max-h', `${p.qMaxH}px`);
+      sheet.style.setProperty('--sheet-opt-max-h', `${p.optMaxH}px`);
+      sheet.dataset.fitLevel = String(p.level);
+      sheet.dataset.fitCompact = p.level > 0 ? 'true' : 'false';
+      return p;
+    }
+
+    function syncDynamicPrintPageMargin(profile) {
+      if (!profile) return;
+      let styleEl = document.getElementById('dynamic-print-page-style');
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = 'dynamic-print-page-style';
+        document.head.appendChild(styleEl);
+      }
+      styleEl.textContent = `@media print { @page { size: A4 portrait; margin: ${profile.padV}mm ${profile.padH}mm ${profile.padBottom}mm ${profile.padH}mm; } }`;
+    }
+
+    function formatWordCustomImageAttrs(src, rawW, rawH, imgDimMap, defaultMaxW = 155, defaultMaxH = 92, imgScale = 1) {
       const customW = parseInt(rawW, 10);
       const customH = parseInt(rawH, 10);
       const dim = imgDimMap && src ? imgDimMap[src] : null;
-      const clampW = (val) => Math.min(650, Math.max(20, val));
+      const scale = Number(imgScale) > 0 ? Number(imgScale) : 1;
+      const clampW = (val) => Math.min(650, Math.max(20, Math.round(val)));
 
       if (customW > 0 && customH > 0) {
-        const w = clampW(customW);
-        return `width="${w}" height="${customH}" style="width: ${w}px; height: ${customH}px;"`;
+        const w = clampW(customW * scale);
+        const h = Math.max(16, Math.round(customH * scale));
+        return `width="${w}" height="${h}" style="width: ${w}px; height: ${h}px;"`;
       }
       if (customW > 0) {
-        const w = clampW(customW);
+        const w = clampW(customW * scale);
         if (dim && dim.w > 0 && dim.h > 0) {
           const h = Math.max(16, Math.round(w * (dim.h / dim.w)));
           return `width="${w}" height="${h}" style="width: ${w}px; height: ${h}px;"`;
@@ -1822,7 +1907,7 @@ KUNCI JAWABAN
         return `width="${w}" style="width: ${w}px;"`;
       }
       if (customH > 0) {
-        const h = Math.max(16, customH);
+        const h = Math.max(16, Math.round(customH * scale));
         if (dim && dim.w > 0 && dim.h > 0) {
           const w = clampW(Math.round(h * (dim.w / dim.h)));
           return `width="${w}" height="${h}" style="width: ${w}px; height: ${h}px;"`;
@@ -1832,8 +1917,8 @@ KUNCI JAWABAN
       return formatWordContainedImageAttrs(src, imgDimMap, defaultMaxW, defaultMaxH);
     }
 
-    function formatWordQuestionImageAttrs(q, imgDimMap, defaultMaxW = 180, defaultMaxH = 110) {
-      return formatWordCustomImageAttrs(q?.gambar_base64, q?.gambar_width, q?.gambar_height, imgDimMap, defaultMaxW, defaultMaxH);
+    function formatWordQuestionImageAttrs(q, imgDimMap, defaultMaxW = 155, defaultMaxH = 92, imgScale = 1) {
+      return formatWordCustomImageAttrs(q?.gambar_base64, q?.gambar_width, q?.gambar_height, imgDimMap, defaultMaxW, defaultMaxH, imgScale);
     }
 
     function formatWordContainedImageAttrs(src, imgDimMap, maxW, maxH, extraStyle = '') {
@@ -1883,7 +1968,8 @@ KUNCI JAWABAN
       return shuffled;
     }
 
-    function buildExamSheetInnerHtml(ex, includeAnswerKey = false, imgDimMap = {}) {
+    function buildExamSheetInnerHtml(ex, includeAnswerKey = false, imgDimMap = {}, fitLevel = 0) {
+      const profile = getExamFitProfile(fitLevel);
       const questions = ex.questions || [];
       let counter = 1;
       const numberQuestions = (list) => list.map(q => ({ ...q, displayNo: counter++ }));
@@ -1909,11 +1995,12 @@ KUNCI JAWABAN
 
       const renderStimulus = (q) => {
         if (!q.stimulus_judul && !q.stimulus_teks && !q.stimulus_gambar) return '';
+        const stimMargin = profile.level > 0 ? '3pt' : '5pt';
         return `
-          <div style="margin-top: 5pt; margin-bottom: 5pt; page-break-inside: avoid; page-break-after: avoid;">
-            ${q.stimulus_judul ? `<div style="font-weight: bold; margin-bottom: 3pt; text-align: left;">${formatMixedText(q.stimulus_judul)}</div>` : ''}
-            ${q.stimulus_teks ? `<div style="margin-bottom: 3pt;">${formatStimulusParagraphsHtml(q.stimulus_teks)}</div>` : ''}
-            ${q.stimulus_gambar ? `<div style="margin: 4pt 0;"><img src="${q.stimulus_gambar}" ${formatWordCustomImageAttrs(q.stimulus_gambar, q.stimulus_gambar_width, q.stimulus_gambar_height, imgDimMap, 240, 130)} /></div>` : ''}
+          <div style="margin-top: ${stimMargin}; margin-bottom: ${stimMargin}; page-break-inside: avoid; page-break-after: avoid;">
+            ${q.stimulus_judul ? `<div style="font-weight: bold; margin-bottom: 2pt; text-align: left;">${formatMixedText(q.stimulus_judul)}</div>` : ''}
+            ${q.stimulus_teks ? `<div style="margin-bottom: 2pt;">${formatStimulusParagraphsHtml(q.stimulus_teks)}</div>` : ''}
+            ${q.stimulus_gambar ? `<div style="margin: 3pt 0;"><img src="${q.stimulus_gambar}" ${formatWordCustomImageAttrs(q.stimulus_gambar, q.stimulus_gambar_width, q.stimulus_gambar_height, imgDimMap, profile.stimMaxW, profile.stimMaxH, profile.imgScale)} /></div>` : ''}
           </div>
         `;
       };
@@ -1921,8 +2008,8 @@ KUNCI JAWABAN
       const opsiLabel = (ex.kelas === "I") ? "A atau B" : (ex.kelas === "II" || ex.kelas === "III") ? "A, B, atau C" : "A, B, C, atau D";
 
       const kopDim = imgDimMap && state.kop.banner_url ? imgDimMap[state.kop.banner_url] : null;
-      const targetWordWidthCm = 18.6;
-      const targetWordWidthPx = 703;
+      const targetWordWidthCm = profile.wordWidthCm;
+      const targetWordWidthPx = profile.wordWidthPx;
       let kopImgSizeAttrs = `width="${targetWordWidthPx}" style="width: ${targetWordWidthCm}cm; display: block; margin: 0;"`;
       if (kopDim && kopDim.w > 0 && kopDim.h > 0) {
         const ratio = kopDim.h / kopDim.w;
@@ -1932,8 +2019,8 @@ KUNCI JAWABAN
       }
 
       const kopHtml = (state.kop.mode !== 'text' && state.kop.banner_url)
-        ? `<table style="width: 18.6cm; table-layout: fixed; margin: 0; border-collapse: collapse;"><tr><td style="width: 18.6cm; padding: 0; text-align: center; line-height: 100%; mso-line-height-rule: exactly;"><img src="${state.kop.banner_url}" ${kopImgSizeAttrs} /></td></tr></table>`
-        : `<table style="width: 18.6cm; table-layout: fixed; border-bottom: 2.5pt solid #000; margin-bottom: 0pt; border-collapse: collapse;">
+        ? `<table style="width: ${targetWordWidthCm}cm; table-layout: fixed; margin: 0; border-collapse: collapse;"><tr><td style="width: ${targetWordWidthCm}cm; padding: 0; text-align: center; line-height: 100%; mso-line-height-rule: exactly;"><img src="${state.kop.banner_url}" ${kopImgSizeAttrs} /></td></tr></table>`
+        : `<table style="width: ${targetWordWidthCm}cm; table-layout: fixed; border-bottom: 2.5pt solid #000; margin-bottom: 0pt; border-collapse: collapse;">
              <tr>
                ${state.kop.logo_base64 ? `<td style="width: 60pt; text-align: center; vertical-align: middle; padding-bottom: 4pt;"><img src="${state.kop.logo_base64}" width="55" height="55" /></td>` : ''}
                <td style="text-align: center; vertical-align: middle; padding-bottom: 4pt;">
@@ -1966,7 +2053,7 @@ KUNCI JAWABAN
           const img = q.opsi_gambar?.[opt];
           return `<td style="width: ${widthPct}; vertical-align: top; padding: 0pt 6pt 0pt 0; word-wrap: break-word;">
             <span>${opt}.</span> ${formatMixedText(t)}
-            ${img ? `<div style="margin-top: 3pt;"><img src="${img}" ${formatWordContainedImageAttrs(img, imgDimMap, 140, 95, ' border: 0.75pt solid #94a3b8;')} /></div>` : ''}
+            ${img ? `<div style="margin-top: 2pt;"><img src="${img}" ${formatWordContainedImageAttrs(img, imgDimMap, profile.optMaxW, profile.optMaxH, ' border: 0.75pt solid #94a3b8;')} /></div>` : ''}
           </td>`;
         };
 
@@ -1989,20 +2076,21 @@ KUNCI JAWABAN
 
       const renderWordStemAndImage = (q) => `
         <div>${formatMixedText(q.pertanyaan)}</div>
-        ${q.gambar_base64 ? `<div style="margin: 4pt 0;"><img src="${q.gambar_base64}" ${formatWordQuestionImageAttrs(q, imgDimMap, 180, 110)} /></div>` : ''}
+        ${q.gambar_base64 ? `<div style="margin: 3pt 0;"><img src="${q.gambar_base64}" ${formatWordQuestionImageAttrs(q, imgDimMap, profile.qMaxW, profile.qMaxH, profile.imgScale)} /></div>` : ''}
         ${(q.gambar_base64 && q.pertanyaan_bawah) ? `<div style="margin-top: 2pt;">${formatMixedText(q.pertanyaan_bawah)}</div>` : ''}
       `;
 
       const shuffledWordMatchChoices = getShuffledMatchChoices(ex, numberedMatch);
+      const qPadBottom = `${profile.qGapPt}pt`;
 
       const pgHtml = numberedPG.length ? `
-        <p style="font-weight: bold; margin: 0pt 0pt 5pt 0pt; line-height: 130%;">${getSectionPrefix('PG')}Berilah tanda silang (x) pada salah satu huruf ${opsiLabel} yang kamu anggap benar!</p>
+        <p style="font-weight: bold; margin: 0pt 0pt ${profile.level > 0 ? '3pt' : '5pt'} 0pt; line-height: 125%;">${getSectionPrefix('PG')}Berilah tanda silang (x) pada salah satu huruf ${opsiLabel} yang kamu anggap benar!</p>
         ${numberedPG.map(q => `
           ${renderStimulus(q)}
-          <table style="width: 18.6cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse; page-break-inside: avoid;">
+          <table style="width: ${targetWordWidthCm}cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse; page-break-inside: avoid;">
             <tr>
-              <td style="width: 20pt; vertical-align: top; padding-bottom: 4pt;">${q.displayNo}.</td>
-              <td style="vertical-align: top; word-wrap: break-word; padding-bottom: 4pt;">
+              <td style="width: 20pt; vertical-align: top; padding-bottom: ${qPadBottom};">${q.displayNo}.</td>
+              <td style="vertical-align: top; word-wrap: break-word; padding-bottom: ${qPadBottom};">
                 ${renderWordStemAndImage(q)}
                 ${renderPgOptionsTable(q)}
               </td>
@@ -2012,34 +2100,34 @@ KUNCI JAWABAN
       ` : '';
 
       const bsHtml = numberedBS.length ? `
-        <p style="font-weight: bold; margin: 6pt 0pt 5pt 0pt; line-height: 130%; page-break-after: avoid;">${getSectionPrefix('BS')}Berilah tanda silang (x) pada huruf B jika pernyataan benar atau S jika pernyataan salah!</p>
+        <p style="font-weight: bold; margin: ${profile.level > 0 ? '4pt 0pt 3pt' : '6pt 0pt 5pt'} 0pt; line-height: 125%; page-break-after: avoid;">${getSectionPrefix('BS')}Berilah tanda silang (x) pada huruf B jika pernyataan benar atau S jika pernyataan salah!</p>
         ${numberedBS.map(q => `
           ${renderStimulus(q)}
-          <table style="width: 18.6cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse; page-break-inside: avoid;">
+          <table style="width: ${targetWordWidthCm}cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse; page-break-inside: avoid;">
             <tr>
-              <td style="width: 20pt; vertical-align: top; padding-bottom: 4pt;">${q.displayNo}.</td>
-              <td style="vertical-align: top; word-wrap: break-word; padding-bottom: 4pt;">${renderWordStemAndImage(q)}</td>
-              <td style="width: 55pt; text-align: right; vertical-align: top; font-weight: bold; padding-bottom: 4pt;">( B / S )</td>
+              <td style="width: 20pt; vertical-align: top; padding-bottom: ${qPadBottom};">${q.displayNo}.</td>
+              <td style="vertical-align: top; word-wrap: break-word; padding-bottom: ${qPadBottom};">${renderWordStemAndImage(q)}</td>
+              <td style="width: 55pt; text-align: right; vertical-align: top; font-weight: bold; padding-bottom: ${qPadBottom};">( B / S )</td>
             </tr>
           </table>
         `).join('')}
       ` : '';
 
       const matchHtml = numberedMatch.length ? `
-        <p style="font-weight: bold; margin: 6pt 0pt 5pt 0pt; line-height: 130%; page-break-after: avoid;">${getSectionPrefix('MENJODOHKAN')}Jodohkan pernyataan pada kolom sebelah kiri dengan pasangan jawaban yang tepat pada kolom sebelah kanan!</p>
-        <table style="width: 18.6cm; table-layout: fixed; border-collapse: collapse; margin-bottom: 6pt;">
+        <p style="font-weight: bold; margin: ${profile.level > 0 ? '4pt 0pt 3pt' : '6pt 0pt 5pt'} 0pt; line-height: 125%; page-break-after: avoid;">${getSectionPrefix('MENJODOHKAN')}Jodohkan pernyataan pada kolom sebelah kiri dengan pasangan jawaban yang tepat pada kolom sebelah kanan!</p>
+        <table style="width: ${targetWordWidthCm}cm; table-layout: fixed; border-collapse: collapse; margin-bottom: ${profile.level > 0 ? '4pt' : '6pt'};">
           <tr>
-            <th style="border: 0.75pt solid #000; padding: 4pt 6pt; text-align: left; width: 52%;">Pernyataan / Soal</th>
-            <th style="border: 0.75pt solid #000; padding: 4pt 6pt; text-align: center; width: 10%;">Jawab</th>
-            <th style="border: 0.75pt solid #000; padding: 4pt 6pt; text-align: left; width: 38%;">Pilihan Jawaban</th>
+            <th style="border: 0.75pt solid #000; padding: 3pt 6pt; text-align: left; width: 52%;">Pernyataan / Soal</th>
+            <th style="border: 0.75pt solid #000; padding: 3pt 6pt; text-align: center; width: 10%;">Jawab</th>
+            <th style="border: 0.75pt solid #000; padding: 3pt 6pt; text-align: left; width: 38%;">Pilihan Jawaban</th>
           </tr>
           ${numberedMatch.map((q, idx) => {
         const rightChoice = shuffledWordMatchChoices[idx];
         return `
             <tr>
-              <td style="border: 0.75pt solid #000; padding: 4pt 6pt; vertical-align: top;">${q.displayNo}. ${renderWordStemAndImage(q)}</td>
-              <td style="border: 0.75pt solid #000; padding: 4pt; text-align: center; vertical-align: middle; font-weight: bold;">( ...... )</td>
-              <td style="border: 0.75pt solid #000; padding: 4pt 6pt; vertical-align: top;"><strong>${rightChoice ? rightChoice.letter : ''}.</strong> ${rightChoice ? formatMixedText(rightChoice.text) : ''}</td>
+              <td style="border: 0.75pt solid #000; padding: 3pt 6pt; vertical-align: top;">${q.displayNo}. ${renderWordStemAndImage(q)}</td>
+              <td style="border: 0.75pt solid #000; padding: 3pt; text-align: center; vertical-align: middle; font-weight: bold;">( ...... )</td>
+              <td style="border: 0.75pt solid #000; padding: 3pt 6pt; vertical-align: top;"><strong>${rightChoice ? rightChoice.letter : ''}.</strong> ${rightChoice ? formatMixedText(rightChoice.text) : ''}</td>
             </tr>
           `;
       }).join('')}
@@ -2047,26 +2135,26 @@ KUNCI JAWABAN
       ` : '';
 
       const isianHtml = numberedIsian.length ? `
-        <p style="font-weight: bold; margin: 6pt 0pt 5pt 0pt; line-height: 130%; page-break-after: avoid;">${getSectionPrefix('ISIAN')}Isilah titik-titik di bawah ini dengan jawaban yang benar!</p>
+        <p style="font-weight: bold; margin: ${profile.level > 0 ? '4pt 0pt 3pt' : '6pt 0pt 5pt'} 0pt; line-height: 125%; page-break-after: avoid;">${getSectionPrefix('ISIAN')}Isilah titik-titik di bawah ini dengan jawaban yang benar!</p>
         ${numberedIsian.map(q => `
           ${renderStimulus(q)}
-          <table style="width: 18.6cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse; page-break-inside: avoid;">
+          <table style="width: ${targetWordWidthCm}cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse; page-break-inside: avoid;">
             <tr>
-              <td style="width: 20pt; vertical-align: top; padding-bottom: 4pt;">${q.displayNo}.</td>
-              <td style="vertical-align: top; word-wrap: break-word; padding-bottom: 4pt;">${renderWordStemAndImage(q)}</td>
+              <td style="width: 20pt; vertical-align: top; padding-bottom: ${qPadBottom};">${q.displayNo}.</td>
+              <td style="vertical-align: top; word-wrap: break-word; padding-bottom: ${qPadBottom};">${renderWordStemAndImage(q)}</td>
             </tr>
           </table>
         `).join('')}
       ` : '';
 
       const uraianHtml = numberedUraian.length ? `
-        <p style="font-weight: bold; margin: 6pt 0pt 5pt 0pt; line-height: 130%; page-break-after: avoid;">${getSectionPrefix('URAIAN')}Jawablah pertanyaan-pertanyaan di bawah ini dengan jawaban yang benar!</p>
+        <p style="font-weight: bold; margin: ${profile.level > 0 ? '4pt 0pt 3pt' : '6pt 0pt 5pt'} 0pt; line-height: 125%; page-break-after: avoid;">${getSectionPrefix('URAIAN')}Jawablah pertanyaan-pertanyaan di bawah ini dengan jawaban yang benar!</p>
         ${numberedUraian.map(q => `
           ${renderStimulus(q)}
-          <table style="width: 18.6cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse; page-break-inside: avoid;">
+          <table style="width: ${targetWordWidthCm}cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse; page-break-inside: avoid;">
             <tr>
-              <td style="width: 20pt; vertical-align: top; padding-bottom: 4pt;">${q.displayNo}.</td>
-              <td style="vertical-align: top; word-wrap: break-word; padding-bottom: 4pt;">${renderWordStemAndImage(q)}</td>
+              <td style="width: 20pt; vertical-align: top; padding-bottom: ${qPadBottom};">${q.displayNo}.</td>
+              <td style="vertical-align: top; word-wrap: break-word; padding-bottom: ${qPadBottom};">${renderWordStemAndImage(q)}</td>
             </tr>
           </table>
         `).join('')}
@@ -2074,19 +2162,33 @@ KUNCI JAWABAN
 
       return `
         ${kopHtml}
-        <div style="text-align: center; font-weight: bold; font-size: 12pt; line-height: 130%; margin-top: 4pt; margin-bottom: 5pt;">
+        <div style="text-align: center; font-weight: bold; font-size: ${profile.titlePt}pt; line-height: 125%; margin-top: ${profile.level > 0 ? '2pt' : '4pt'}; margin-bottom: ${profile.level > 0 ? '3pt' : '5pt'};">
           <div>${escapeHtml(ex.judul_ujian)}</div>
           <div>MATA PELAJARAN : ${escapeHtml((ex.mapel || '').toUpperCase())}</div>
           <div>KELAS ${escapeHtml(ex.kelas)} SEMESTER ${escapeHtml(ex.semester)} TAHUN PELAJARAN ${escapeHtml(ex.tahun_pelajaran)}</div>
         </div>
-        <table style="width: 18.6cm; table-layout: fixed; border-top: 1pt solid #000; border-bottom: 1.5pt solid #000; margin-bottom: 6pt; font-weight: bold; font-size: 11pt; border-collapse: collapse;">
+        <table style="width: ${targetWordWidthCm}cm; table-layout: fixed; border-top: 1pt solid #000; border-bottom: 1.5pt solid #000; margin-bottom: ${profile.level > 0 ? '4pt' : '6pt'}; font-weight: bold; font-size: ${Math.min(11, profile.fontPt)}pt; border-collapse: collapse;">
           <tr>
-            <td style="padding: 3pt 0; text-align: left; line-height: 120%;">Nama : ......................................................................................</td>
-            <td style="padding: 3pt 0; text-align: right; width: 125pt; line-height: 120%;">No. Absen : ...............</td>
+            <td style="padding: ${profile.level > 0 ? '2pt' : '3pt'} 0; text-align: left; line-height: 115%;">Nama : ......................................................................................</td>
+            <td style="padding: ${profile.level > 0 ? '2pt' : '3pt'} 0; text-align: right; width: 125pt; line-height: 115%;">No. Absen : ...............</td>
           </tr>
         </table>
         ${pgHtml}${bsHtml}${matchHtml}${isianHtml}${uraianHtml}
       `;
+    }
+
+    async function measureExamFitLevelForMaxPages(exam, maxPages = MAX_EXAM_PAGES) {
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-20000px;top:0;width:210mm;opacity:0;pointer-events:none;z-index:-1;';
+      host.innerHTML = `<div class="exam-sheet">${renderExamSheetInnerHtml(exam, false)}</div>`;
+      document.body.appendChild(host);
+      try {
+        const sheet = host.firstElementChild;
+        await waitSheetImagesReady(sheet, 1500);
+        return paginateA4SheetElement(sheet, null, maxPages, { skipPrintPageStyle: true });
+      } finally {
+        host.remove();
+      }
     }
 
     async function downloadExamAsWord(exam) {
@@ -2107,7 +2209,15 @@ KUNCI JAWABAN
         if (dim) imgDimMap[src] = dim;
       }));
 
-      const innerHtml = buildExamSheetInnerHtml(exam, false, imgDimMap);
+      const fitResult = await measureExamFitLevelForMaxPages(exam, MAX_EXAM_PAGES);
+      const profile = getExamFitProfile(fitResult.fitLevel);
+      const innerHtml = buildExamSheetInnerHtml(exam, false, imgDimMap, profile.level);
+      const marginTopCm = (profile.padV / 10).toFixed(2);
+      const marginSideCm = (profile.padH / 10).toFixed(2);
+      const marginBottomCm = (profile.padBottom / 10).toFixed(2);
+      const linePct = Math.round(profile.lineHeight * 100);
+      const arabicPt = Math.max(11, Math.round((profile.fontPt + 2) * 10) / 10);
+
       const docHtml = `
         <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
         <head>
@@ -2115,11 +2225,11 @@ KUNCI JAWABAN
           <title>${escapeHtml(formatPrintFilename(exam))}</title>
           <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->
           <style>
-            @page WordSection1 { size: 21cm 29.7cm; margin: 0.8cm 1.2cm; mso-header-margin: 0.4cm; mso-footer-margin: 0.4cm; }
+            @page WordSection1 { size: 21cm 29.7cm; margin: ${marginTopCm}cm ${marginSideCm}cm ${marginBottomCm}cm ${marginSideCm}cm; mso-header-margin: 0.4cm; mso-footer-margin: 0.4cm; }
             div.WordSection1 { page: WordSection1; }
-            body { font-family: 'Times New Roman', serif; font-size: 11.5pt; line-height: 138%; color: #000; margin: 0; }
-            p, div, td, th { margin-top: 0pt; margin-bottom: 0pt; line-height: 138%; }
-            .arabic-text { font-family: 'Amiri', 'Traditional Arabic', serif; font-size: 14pt; direction: rtl; }
+            body { font-family: 'Times New Roman', serif; font-size: ${profile.fontPt}pt; line-height: ${linePct}%; color: #000; margin: 0; }
+            p, div, td, th { margin-top: 0pt; margin-bottom: 0pt; line-height: ${linePct}%; }
+            .arabic-text { font-family: 'Amiri', 'Traditional Arabic', serif; font-size: ${arabicPt}pt; direction: rtl; }
           </style>
         </head>
         <body><div class="WordSection1">${innerHtml}</div></body>
@@ -2134,109 +2244,135 @@ KUNCI JAWABAN
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      showToast(`File Word "${fileName}" berhasil diunduh!`);
+      showToast(profile.level > 0
+        ? `File Word "${fileName}" berhasil diunduh! (Auto-Fit maks. ${MAX_EXAM_PAGES} halaman)`
+        : `File Word "${fileName}" berhasil diunduh!`);
     }
 
     const DEFAULT_DOCUMENT_TITLE = document.title;
-    function paginateA4SheetElement(sheet, badge = null) {
-      if (!sheet || sheet.dataset.paginated === 'true') return;
-
-      const ruler = document.createElement('div');
-      ruler.style.cssText = 'position:absolute;visibility:hidden;height:297mm;width:1px;top:0;left:0;';
-      document.body.appendChild(ruler);
-      const a4HeightPx = ruler.getBoundingClientRect().height || 1122.5;
-      ruler.remove();
-
-      const padRuler = document.createElement('div');
-      padRuler.style.cssText = 'position:absolute;visibility:hidden;height:18mm;width:1px;top:0;left:0;';
-      document.body.appendChild(padRuler);
-      const padPx = padRuler.getBoundingClientRect().height || 68;
-      padRuler.remove();
-
-      const maxContentPx = a4HeightPx - padPx;
-
-      sheet.style.minHeight = '0px';
-      const totalContentH = sheet.scrollHeight;
-      if (totalContentH <= a4HeightPx + 4) {
-        sheet.classList.remove('exam-sheet');
-        sheet.classList.add('exam-pages-stack');
-        const singlePage = document.createElement('div');
-        singlePage.className = 'exam-page';
-        while (sheet.firstChild) singlePage.appendChild(sheet.firstChild);
-        const pBadge = document.createElement('div');
-        pBadge.className = 'exam-page-badge no-print';
-        pBadge.textContent = 'Halaman 1 / 1';
-        singlePage.appendChild(pBadge);
-        sheet.appendChild(singlePage);
-        sheet.dataset.paginated = 'true';
-        if (badge) {
-          badge.innerHTML = `<i data-lucide="file-text" class="w-3.5 h-3.5"></i><span>A4 Portrait • 1 Halaman</span>`;
-          if (window.lucide) lucide.createIcons();
-        }
-        return;
+    function paginateA4SheetElement(sheet, badge = null, maxPages = MAX_EXAM_PAGES, options = {}) {
+      if (!sheet) return { pageCount: 0, fitLevel: 0 };
+      if (sheet.dataset.paginated === 'true') {
+        return {
+          pageCount: sheet.querySelectorAll('.exam-page').length || 1,
+          fitLevel: Number(sheet.dataset.fitLevel || 0)
+        };
       }
 
-      const topChildren = Array.from(sheet.children);
-      sheet.classList.remove('exam-sheet');
-      sheet.classList.add('exam-pages-stack');
-      sheet.innerHTML = '';
+      const rawHtml = sheet.innerHTML;
+      const measureMmPx = (mm) => {
+        const r = document.createElement('div');
+        r.style.cssText = `position:absolute;visibility:hidden;height:${mm}mm;width:1px;top:0;left:0;`;
+        document.body.appendChild(r);
+        const h = r.getBoundingClientRect().height;
+        r.remove();
+        return h;
+      };
+      const a4HeightPx = measureMmPx(297) || 1122.5;
 
-      const pages = [];
-      function createPage() {
-        const page = document.createElement('div');
-        page.className = 'exam-page';
-        const inner = document.createElement('div');
-        inner.className = 'exam-page-inner';
-        page.appendChild(inner);
-        sheet.appendChild(page);
-        pages.push({ page, inner });
-        return { page, inner };
-      }
+      let chosenLevel = 0;
+      let chosenPageCount = 1;
 
-      let cur = createPage();
+      for (let level = 0; level < EXAM_FIT_PROFILES.length; level++) {
+        sheet.className = 'exam-sheet';
+        sheet.style.minHeight = '0px';
+        sheet.innerHTML = rawHtml;
 
-      topChildren.forEach(node => {
-        const isPgCols = node.classList && (node.classList.contains('exam-columns-2') || node.classList.contains('exam-columns-1'));
-        if (isPgCols) {
-          const colClass = node.classList.contains('exam-columns-2') ? 'exam-columns-2' : 'exam-columns-1';
-          let colWrap = document.createElement('div');
-          colWrap.className = colClass;
-          cur.inner.appendChild(colWrap);
+        const profile = applyFitProfileToSheet(sheet, level);
+        const padPx = measureMmPx(profile.padV + profile.padBottom) || 68;
+        const maxContentPx = a4HeightPx - padPx;
 
-          const items = Array.from(node.children);
-          items.forEach(item => {
-            colWrap.appendChild(item);
-            if (cur.inner.scrollHeight > maxContentPx && colWrap.children.length > 1) {
-              colWrap.removeChild(item);
-              cur = createPage();
-              colWrap = document.createElement('div');
+        const totalContentH = sheet.scrollHeight;
+        let pagesCount = 1;
+
+        if (totalContentH <= a4HeightPx + 4) {
+          sheet.classList.remove('exam-sheet');
+          sheet.classList.add('exam-pages-stack');
+          const singlePage = document.createElement('div');
+          singlePage.className = 'exam-page';
+          while (sheet.firstChild) singlePage.appendChild(sheet.firstChild);
+          const pBadge = document.createElement('div');
+          pBadge.className = 'exam-page-badge no-print';
+          pBadge.textContent = 'Halaman 1 / 1';
+          singlePage.appendChild(pBadge);
+          sheet.appendChild(singlePage);
+          pagesCount = 1;
+        } else {
+          const topChildren = Array.from(sheet.children);
+          sheet.classList.remove('exam-sheet');
+          sheet.classList.add('exam-pages-stack');
+          sheet.innerHTML = '';
+
+          const pages = [];
+          const createPage = () => {
+            const page = document.createElement('div');
+            page.className = 'exam-page';
+            const inner = document.createElement('div');
+            inner.className = 'exam-page-inner';
+            page.appendChild(inner);
+            sheet.appendChild(page);
+            pages.push({ page, inner });
+            return { page, inner };
+          };
+
+          let cur = createPage();
+
+          topChildren.forEach(node => {
+            const isPgCols = node.classList && (node.classList.contains('exam-columns-2') || node.classList.contains('exam-columns-1'));
+            if (isPgCols) {
+              const colClass = node.classList.contains('exam-columns-2') ? 'exam-columns-2' : 'exam-columns-1';
+              let colWrap = document.createElement('div');
               colWrap.className = colClass;
               cur.inner.appendChild(colWrap);
-              colWrap.appendChild(item);
+
+              const items = Array.from(node.children);
+              items.forEach(item => {
+                colWrap.appendChild(item);
+                if (cur.inner.scrollHeight > maxContentPx && colWrap.children.length > 1) {
+                  colWrap.removeChild(item);
+                  cur = createPage();
+                  colWrap = document.createElement('div');
+                  colWrap.className = colClass;
+                  cur.inner.appendChild(colWrap);
+                  colWrap.appendChild(item);
+                }
+              });
+            } else {
+              cur.inner.appendChild(node);
+              if (cur.inner.scrollHeight > maxContentPx && cur.inner.children.length > 1) {
+                cur.inner.removeChild(node);
+                cur = createPage();
+                cur.inner.appendChild(node);
+              }
             }
           });
-        } else {
-          cur.inner.appendChild(node);
-          if (cur.inner.scrollHeight > maxContentPx && cur.inner.children.length > 1) {
-            cur.inner.removeChild(node);
-            cur = createPage();
-            cur.inner.appendChild(node);
-          }
-        }
-      });
 
-      pages.forEach((p, idx) => {
-        const pBadge = document.createElement('div');
-        pBadge.className = 'exam-page-badge no-print';
-        pBadge.textContent = `Halaman ${idx + 1} / ${pages.length}`;
-        p.page.appendChild(pBadge);
-      });
+          pagesCount = pages.length;
+          pages.forEach((p, idx) => {
+            const pBadge = document.createElement('div');
+            pBadge.className = 'exam-page-badge no-print';
+            pBadge.textContent = `Halaman ${idx + 1} / ${pages.length}`;
+            p.page.appendChild(pBadge);
+          });
+        }
+
+        chosenLevel = level;
+        chosenPageCount = pagesCount;
+        if (!maxPages || pagesCount <= maxPages) break;
+      }
+
       sheet.dataset.paginated = 'true';
+      const finalProfile = getExamFitProfile(chosenLevel);
+      if (!options.skipPrintPageStyle) {
+        syncDynamicPrintPageMargin(finalProfile);
+      }
 
       if (badge) {
-        badge.innerHTML = `<i data-lucide="file-text" class="w-3.5 h-3.5"></i><span>A4 Portrait • ${pages.length} Halaman</span>`;
+        const fitTag = chosenLevel > 0 ? ' • Auto-Fit' : '';
+        badge.innerHTML = `<i data-lucide="file-text" class="w-3.5 h-3.5"></i><span>A4 Portrait • ${chosenPageCount} Halaman${fitTag}</span>`;
         if (window.lucide) lucide.createIcons();
       }
+      return { pageCount: chosenPageCount, fitLevel: chosenLevel };
     }
 
     async function waitSheetImagesReady(containerEl, timeoutMs = 2000) {
@@ -4735,23 +4871,23 @@ KUNCI JAWABAN
       const renderQuestionStimulus = (q) => {
         if (!q.stimulus_judul && !q.stimulus_teks && !q.stimulus_gambar) return '';
         return `
-          <div class="question-item" style="margin-top: 6px; margin-bottom: 6px; break-after: avoid;">
-            ${q.stimulus_judul ? `<div style="font-weight: bold; margin-bottom: 4px;">${formatMixedText(q.stimulus_judul)}</div>` : ''}
-            ${q.stimulus_teks ? `<div style="margin-bottom: 4px;">${formatStimulusParagraphsHtml(q.stimulus_teks)}</div>` : ''}
+          <div class="question-item" style="margin-top: 5px; margin-bottom: 5px; break-after: avoid;">
+            ${q.stimulus_judul ? `<div style="font-weight: bold; margin-bottom: 3px;">${formatMixedText(q.stimulus_judul)}</div>` : ''}
+            ${q.stimulus_teks ? `<div style="margin-bottom: 3px;">${formatStimulusParagraphsHtml(q.stimulus_teks)}</div>` : ''}
             ${q.stimulus_gambar ? `
-              <div style="margin: 4px 0;">
-                <img src="${q.stimulus_gambar}" style="${getCustomImageInlineStyle(q.stimulus_gambar_width, q.stimulus_gambar_height, 140)}" />
+              <div style="margin: 3px 0;">
+                <img class="sheet-img-stim" src="${q.stimulus_gambar}" style="${getCustomImageInlineStyle(q.stimulus_gambar_width, q.stimulus_gambar_height, 115)}" />
               </div>
             ` : ''}
           </div>
         `;
       };
 
-      const renderStemAndImage = (q, defaultMaxH = 110, extraStyle = '') => `
+      const renderStemAndImage = (q, defaultMaxH = 92, extraStyle = '') => `
         <div>${formatMixedText(q.pertanyaan)}</div>
         ${q.gambar_base64 ? `
-          <div style="margin: 5px 0;">
-            <img src="${q.gambar_base64}" style="${getQuestionImageInlineStyle(q, defaultMaxH, extraStyle)}" />
+          <div style="margin: 4px 0;">
+            <img class="sheet-img-q" src="${q.gambar_base64}" style="${getQuestionImageInlineStyle(q, defaultMaxH, extraStyle)}" />
           </div>
         ` : ''}
         ${(q.gambar_base64 && q.pertanyaan_bawah) ? `<div style="margin-top: 2px;">${formatMixedText(q.pertanyaan_bawah)}</div>` : ''}
@@ -4761,7 +4897,7 @@ KUNCI JAWABAN
 
       return `
         ${state.kop.mode !== 'text' && state.kop.banner_url ? `
-          <div style="margin-bottom: 5px; width: 100%;">
+          <div class="sheet-kop-wrap" style="margin-bottom: 5px; width: 100%;">
             <img 
               id="preview-kop-banner-img"
               src="${state.kop.banner_url}" 
@@ -4771,7 +4907,7 @@ KUNCI JAWABAN
             />
           </div>
         ` : `
-          <div style="border-bottom: 2.5pt solid #000; padding-bottom: 5px; margin-bottom: 6px; display: flex; align-items: center; gap: 12px;">
+          <div class="sheet-kop-wrap" style="border-bottom: 2.5pt solid #000; padding-bottom: 5px; margin-bottom: 6px; display: flex; align-items: center; gap: 12px;">
             <div style="width: 64px; height: 64px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;">
               ${state.kop.logo_base64 ? `
                 <img src="${state.kop.logo_base64}" alt="Logo" style="max-width: 64px; max-height: 64px; object-fit: contain;" />
@@ -4792,13 +4928,13 @@ KUNCI JAWABAN
           </div>
         `}
 
-        <div style="text-align: center; font-weight: bold; font-size: 12pt; line-height: 1.3; margin-bottom: 6px;">
+        <div class="sheet-exam-title" style="text-align: center; font-weight: bold; font-size: 12pt; line-height: 1.3; margin-bottom: 6px;">
           <div>${escapeHtml(ex.judul_ujian)}</div>
           <div>MATA PELAJARAN : ${escapeHtml((ex.mapel || '').toUpperCase())}</div>
           <div>KELAS ${escapeHtml(ex.kelas)} SEMESTER ${escapeHtml(ex.semester)} TAHUN PELAJARAN ${escapeHtml(ex.tahun_pelajaran)}</div>
         </div>
 
-        <div style="border-top: 1pt solid #000; border-bottom: 1.5pt solid #000; padding: 4px 0; margin-bottom: 7px; font-weight: bold; font-size: 11pt; display: flex; justify-content: space-between;">
+        <div class="sheet-identity-bar" style="border-top: 1pt solid #000; border-bottom: 1.5pt solid #000; padding: 4px 0; margin-bottom: 7px; font-weight: bold; font-size: 11pt; display: flex; justify-content: space-between;">
           <span>Nama : ......................................................................................</span>
           <span>No. Absen : ...............</span>
         </div>
@@ -4832,13 +4968,13 @@ KUNCI JAWABAN
         }
 
         let optGridStyle = hasImgOpt
-          ? 'display: grid; grid-template-columns: 1fr; gap: 12px;'
+          ? 'display: grid; grid-template-columns: 1fr; gap: 6px;'
           : 'display: grid; grid-template-columns: 1fr; gap: 3px;';
         if (layoutMode === 'horizontal') {
-          optGridStyle = `display: grid; grid-template-columns: repeat(${opts.length}, minmax(0, 1fr)); gap: ${hasImgOpt ? '22px' : '8px'};`;
+          optGridStyle = `display: grid; grid-template-columns: repeat(${opts.length}, minmax(0, 1fr)); gap: ${hasImgOpt ? '12px' : '8px'};`;
         } else if (layoutMode === 'grid2') {
           const rowCount = Math.ceil(opts.length / 2);
-          optGridStyle = `display: grid; grid-auto-flow: column; grid-template-rows: repeat(${rowCount}, auto); grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: ${hasImgOpt ? '22px' : '14px'}; row-gap: ${hasImgOpt ? '12px' : '3px'};`;
+          optGridStyle = `display: grid; grid-auto-flow: column; grid-template-rows: repeat(${rowCount}, auto); grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: ${hasImgOpt ? '12px' : '14px'}; row-gap: ${hasImgOpt ? '6px' : '3px'};`;
         }
 
         return `
@@ -4847,17 +4983,17 @@ KUNCI JAWABAN
                 <div style="display: flex; align-items: flex-start; gap: 6px;">
                   <span style="min-width: 18px;">${q.displayNo}.</span>
                   <div style="flex: 1;">
-                    ${renderStemAndImage(q, 115, ' border: 0.5pt solid #ccc; padding: 2px;')}
-                    <div style="margin-top: ${hasImgOpt ? '8px' : '4px'}; ${optGridStyle}">
+                    ${renderStemAndImage(q, 92, ' border: 0.5pt solid #ccc; padding: 2px;')}
+                    <div style="margin-top: ${hasImgOpt ? '5px' : '4px'}; ${optGridStyle}">
                       ${opts.map(opt => {
           const optText = (q.opsi?.[opt] || '').trim();
           const optImg = q.opsi_gambar?.[opt];
           return `
-                        <div style="display: flex; align-items: flex-start; gap: ${optImg ? '10px' : '5px'}; min-width: 0;">
+                        <div style="display: flex; align-items: flex-start; gap: ${optImg ? '6px' : '5px'}; min-width: 0;">
                           <span style="flex-shrink: 0; font-weight: ${includeAnswerKey && q.kunci_jawaban === opt ? 'bold' : 'normal'}; text-decoration: ${includeAnswerKey && q.kunci_jawaban === opt ? 'underline' : 'none'};">${opt}.</span>
                           <div style="flex: 1; word-break: break-word; min-width: 0;">
                             ${optText ? `<div>${formatMixedText(optText)}</div>` : ''}
-                            ${optImg ? `<img src="${optImg}" style="max-height: ${layoutMode === 'horizontal' && opts.length >= 4 ? '105px' : '120px'}; height: auto; width: auto; max-width: 100%; object-fit: contain; display: block; margin-top: ${optText ? '4px' : '0'}; border: 0.75pt solid #94a3b8; border-radius: 6px; background: #fff;" />` : ''}
+                            ${optImg ? `<img class="sheet-img-opt" src="${optImg}" style="max-height: ${layoutMode === 'horizontal' && opts.length >= 4 ? '66px' : '76px'}; height: auto; width: auto; max-width: 100%; object-fit: contain; display: block; margin-top: ${optText ? '3px' : '0'}; border: 0.75pt solid #94a3b8; border-radius: 5px; background: #fff;" />` : ''}
                           </div>
                         </div>
                       `;
