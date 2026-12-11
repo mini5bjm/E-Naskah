@@ -1861,7 +1861,8 @@ KUNCI JAWABAN
 
       const renderPgOptionsTable = (q) => {
         const opts = ['A', 'B', 'C', 'D'].slice(0, q.opsi_jumlah || 4);
-        const maxOptLen = Math.max(...opts.map(k => (q.opsi?.[k] || '').trim().length));
+        const stripHtmlTags = (s) => String(s || '').replace(/<[^>]+>/g, '');
+        const maxOptLen = Math.max(...opts.map(k => stripHtmlTags(q.opsi?.[k] || '').trim().length));
         const hasArabicOpt = opts.some(k => /[\u0600-\u06FF]/.test(q.opsi?.[k] || ''));
         const hasImgOpt = opts.some(k => Boolean(q.opsi_gambar?.[k]));
 
@@ -2476,6 +2477,8 @@ KUNCI JAWABAN
             canvas.width = width;
             canvas.height = height;
             const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, width, height);
             ctx.drawImage(img, 0, 0, width, height);
             resolve(canvas.toDataURL('image/jpeg', 0.8));
           };
@@ -3964,13 +3967,6 @@ KUNCI JAWABAN
                       <span>${(q.has_stimulus || q.stimulus_judul || q.stimulus_teks || q.stimulus_gambar) ? 'Pengantar Aktif' : '+ Pengantar Soal'}</span>
                     </button>
 
-                    <!-- Upload Gambar pada Soal -->
-                    <label class="cursor-pointer px-3.5 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold flex items-center gap-1.5 transition" title="Sisipkan Gambar pada Soal">
-                      <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
-                      <span>${q.gambar_base64 ? 'Ganti Gambar' : '+ Gambar'}</span>
-                      <input type="file" accept="image/*" data-img-idx="${index}" class="q-img-input hidden" />
-                    </label>
-
                     <button type="button" data-move-up="${index}" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-500" title="Geser ke Atas">
                       <i data-lucide="arrow-up" class="w-4 h-4"></i>
                     </button>
@@ -3983,6 +3979,31 @@ KUNCI JAWABAN
                   </div>
                 </div>
 
+                <!-- Toolbar Format Teks Terpadu (Untuk Pengantar, Soal, maupun Pilihan A/B/C/D pada nomor ini) -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5 px-3 py-2 rounded-2xl bg-slate-50 border border-slate-200/80">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[11px] font-bold text-slate-600 flex items-center gap-1">
+                      <i data-lucide="type" class="w-3.5 h-3.5 text-blue-600"></i>
+                      <span>Format Teks:</span>
+                    </span>
+                    <div class="inline-flex items-center gap-1 bg-white p-0.5 rounded-xl border border-slate-200 shadow-sm">
+                      <button type="button" data-fmt-tag="b" data-fmt-idx="${index}" class="fmt-q-btn px-2.5 h-7 rounded-lg text-slate-700 hover:bg-blue-50 font-extrabold text-xs flex items-center gap-1 transition border border-transparent" title="Tebal / Bold">
+                        <span>B</span><span class="fmt-dot hidden w-1.5 h-1.5 rounded-full bg-current"></span>
+                      </button>
+                      <button type="button" data-fmt-tag="i" data-fmt-idx="${index}" class="fmt-q-btn px-2.5 h-7 rounded-lg text-slate-700 hover:bg-blue-50 italic font-serif font-bold text-xs flex items-center gap-1 transition border border-transparent" title="Miring / Italic">
+                        <span>I</span><span class="fmt-dot hidden w-1.5 h-1.5 rounded-full bg-current"></span>
+                      </button>
+                      <button type="button" data-fmt-tag="u" data-fmt-idx="${index}" class="fmt-q-btn px-2.5 h-7 rounded-lg text-slate-700 hover:bg-blue-50 underline font-bold text-xs flex items-center gap-1 transition border border-transparent" title="Garis Bawah / Underline">
+                        <span>U</span><span class="fmt-dot hidden w-1.5 h-1.5 rounded-full bg-current"></span>
+                      </button>
+                    </div>
+                    <span class="fmt-active-field-badge px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-bold text-slate-500" data-fmt-badge-idx="${index}">
+                      Klik teks Pengantar / Soal / Opsi
+                    </span>
+                  </div>
+                  <span class="text-[11px] text-emerald-600 font-semibold">Auto-RTL Arab Aktif</span>
+                </div>
+
                 <!-- Pengantar / Stimulus Teks atau Gambar (Tampil di atas nomor soal ini) -->
                 ${(q.has_stimulus || q.stimulus_judul || q.stimulus_teks || q.stimulus_gambar) ? `
                   <div class="mb-4 p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3">
@@ -3993,25 +4014,11 @@ KUNCI JAWABAN
                       <button type="button" data-clear-stimulus="${index}" class="text-[11px] font-bold text-rose-600 hover:underline">Hapus Pengantar</button>
                     </div>
                     <div class="space-y-1">
-                      <div class="flex items-center justify-between gap-2">
-                        <label class="text-[11px] font-semibold text-slate-600">Perintah Pengantar (Tebal Otomatis)</label>
-                        <div class="inline-flex items-center gap-1 bg-white/90 p-0.5 rounded-xl border border-blue-200/80">
-                          <button type="button" data-fmt-tag="b" data-fmt-target="stimulus_judul" data-fmt-idx="${index}" class="fmt-q-btn w-6 h-6 rounded-lg hover:bg-blue-50 text-slate-700 font-extrabold text-[11px] flex items-center justify-center transition" title="Tebalkan teks terpilih (Bold)">B</button>
-                          <button type="button" data-fmt-tag="i" data-fmt-target="stimulus_judul" data-fmt-idx="${index}" class="fmt-q-btn w-6 h-6 rounded-lg hover:bg-blue-50 text-slate-700 italic font-serif font-bold text-[11px] flex items-center justify-center transition" title="Miringkan teks terpilih (Italic)">I</button>
-                          <button type="button" data-fmt-tag="u" data-fmt-target="stimulus_judul" data-fmt-idx="${index}" class="fmt-q-btn w-6 h-6 rounded-lg hover:bg-blue-50 text-slate-700 underline font-bold text-[11px] flex items-center justify-center transition" title="Garis bawahi teks terpilih (Underline)">U</button>
-                        </div>
-                      </div>
+                      <label class="block text-[11px] font-semibold text-slate-600">Perintah Pengantar (Tebal Otomatis)</label>
                       <div contenteditable="true" data-q-rich="stimulus_judul" data-idx="${index}" data-placeholder="Contoh: Perhatikan gambar berikut untuk menjawab soal no ${index + 1}-${index + 3} !" class="q-rich-input w-full min-h-[38px] px-3.5 py-2 rounded-xl border border-blue-200 bg-white text-sm font-semibold focus:outline-none focus:border-blue-600 leading-snug">${formatEditorRichHtml(q.stimulus_judul)}</div>
                     </div>
                     <div class="space-y-1">
-                      <div class="flex items-center justify-between gap-2">
-                        <label class="text-[11px] font-semibold text-slate-600">Isi Teks Bacaan / Kutipan (Opsional, mendukung Arab &amp; Latin)</label>
-                        <div class="inline-flex items-center gap-1 bg-white/90 p-0.5 rounded-xl border border-blue-200/80">
-                          <button type="button" data-fmt-tag="b" data-fmt-target="stimulus_teks" data-fmt-idx="${index}" class="fmt-q-btn w-6 h-6 rounded-lg hover:bg-blue-50 text-slate-700 font-extrabold text-[11px] flex items-center justify-center transition" title="Tebalkan teks terpilih (Bold)">B</button>
-                          <button type="button" data-fmt-tag="i" data-fmt-target="stimulus_teks" data-fmt-idx="${index}" class="fmt-q-btn w-6 h-6 rounded-lg hover:bg-blue-50 text-slate-700 italic font-serif font-bold text-[11px] flex items-center justify-center transition" title="Miringkan teks terpilih (Italic)">I</button>
-                          <button type="button" data-fmt-tag="u" data-fmt-target="stimulus_teks" data-fmt-idx="${index}" class="fmt-q-btn w-6 h-6 rounded-lg hover:bg-blue-50 text-slate-700 underline font-bold text-[11px] flex items-center justify-center transition" title="Garis bawahi teks terpilih (Underline)">U</button>
-                        </div>
-                      </div>
+                      <label class="block text-[11px] font-semibold text-slate-600">Isi Teks Bacaan / Kutipan (Opsional, mendukung Arab &amp; Latin)</label>
                       <div contenteditable="true" data-q-rich="stimulus_teks" data-idx="${index}" data-placeholder="Tuliskan teks bacaan atau kutipan di sini jika pengantar berupa teks..." class="q-rich-input w-full min-h-[76px] px-3.5 py-2 rounded-xl border border-blue-200 bg-white text-sm focus:outline-none focus:border-blue-600 leading-relaxed">${formatEditorRichHtml(q.stimulus_teks)}</div>
                     </div>
                     <div class="flex flex-wrap items-center gap-3">
@@ -4032,35 +4039,30 @@ KUNCI JAWABAN
 
                 <!-- Input Pertanyaan (Mendukung Campuran Arab & Latin) -->
                 <div class="mb-4">
-                  <div class="flex items-center justify-between mb-1">
-                    <label class="text-xs font-semibold text-slate-600">
-                      ${q.bagian === 'BS'
+                  <label class="block text-xs font-semibold text-slate-600 mb-1.5">
+                    ${q.bagian === 'BS'
           ? 'Teks Pernyataan Benar/Salah (Arab & Latin otomatis rapi)'
           : q.bagian === 'MENJODOHKAN'
             ? 'Pernyataan / Soal Kolom Kiri (Arab & Latin otomatis rapi)'
             : 'Teks Pertanyaan (Ketik/Paste Arab & Latin langsung, otomatis rapi)'}
-                    </label>
-                    <div class="flex items-center gap-2">
-                      <div class="inline-flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-slate-200/80">
-                        <button type="button" data-fmt-tag="b" data-fmt-target="pertanyaan" data-fmt-idx="${index}" class="fmt-q-btn w-7 h-7 rounded-lg hover:bg-white hover:shadow-sm text-slate-700 font-extrabold text-xs flex items-center justify-center transition" title="Tebalkan teks terpilih (Bold)">B</button>
-                        <button type="button" data-fmt-tag="i" data-fmt-target="pertanyaan" data-fmt-idx="${index}" class="fmt-q-btn w-7 h-7 rounded-lg hover:bg-white hover:shadow-sm text-slate-700 italic font-serif font-bold text-xs flex items-center justify-center transition" title="Miringkan teks terpilih (Italic)">I</button>
-                        <button type="button" data-fmt-tag="u" data-fmt-target="pertanyaan" data-fmt-idx="${index}" class="fmt-q-btn w-7 h-7 rounded-lg hover:bg-white hover:shadow-sm text-slate-700 underline font-bold text-xs flex items-center justify-center transition" title="Garis bawahi teks terpilih (Underline)">U</button>
-                      </div>
-                      <span class="hidden sm:inline text-[11px] text-emerald-600 font-semibold">Auto-RTL Arab Aktif</span>
-                    </div>
-                  </div>
+                  </label>
                   <div contenteditable="true" data-q-rich="pertanyaan" data-idx="${index}" data-placeholder="${q.bagian === 'BS' ? 'Contoh: Surah al-Ikhlas terdiri atas 4 ayat.' : q.bagian === 'MENJODOHKAN' ? 'Contoh: Malaikat yang bertugas menyampaikan wahyu' : 'Contoh: Kata كُفُوًا أَحَدٌ dibaca ....'}" class="q-rich-input w-full min-h-[68px] px-4 py-3 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600 leading-relaxed bg-white">${formatEditorRichHtml(q.pertanyaan)}</div>
-                </div>
-
-                <!-- Preview Gambar Soal Jika Ada -->
-                ${q.gambar_base64 ? `
-                  <div class="mb-4 p-3 rounded-2xl bg-slate-50 border border-slate-200 inline-flex items-start gap-3">
-                    <img src="${q.gambar_base64}" alt="Gambar Soal" class="max-h-32 rounded-xl border border-slate-200 object-contain bg-white" />
-                    <button type="button" data-remove-img="${index}" class="px-3 py-1.5 rounded-full bg-rose-100 text-rose-700 text-xs font-bold hover:bg-rose-200 transition">
-                      Hapus Gambar
-                    </button>
+                  <div class="mt-2.5 flex flex-wrap items-start gap-3">
+                    <label class="cursor-pointer px-3.5 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 text-xs font-bold flex items-center gap-1.5 transition" title="Sisipkan Gambar pada Butir Soal Ini">
+                      <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                      <span>${q.gambar_base64 ? 'Ganti Gambar Soal' : '+ Gambar Soal'}</span>
+                      <input type="file" accept="image/*" data-img-idx="${index}" class="q-img-input hidden" />
+                    </label>
+                    ${q.gambar_base64 ? `
+                      <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 inline-flex items-center gap-3">
+                        <img src="${q.gambar_base64}" alt="Gambar Soal" class="max-h-28 rounded-xl border border-slate-200 object-contain bg-white" />
+                        <button type="button" data-remove-img="${index}" class="px-3 py-1.5 rounded-full bg-rose-100 text-rose-700 text-xs font-bold hover:bg-rose-200 transition">
+                          Hapus Gambar Soal
+                        </button>
+                      </div>
+                    ` : ''}
                   </div>
-                ` : ''}
+                </div>
 
                 <!-- Input Opsi & Kunci Jawaban Sesuai Jenis Soal -->
                 ${q.bagian === 'PG' ? `
@@ -4071,7 +4073,7 @@ KUNCI JAWABAN
                           <span class="w-7 h-7 rounded-full ${q.kunci_jawaban === opt ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'} font-bold text-xs flex items-center justify-center shrink-0">
                             ${opt}
                           </span>
-                          <input type="text" data-q-opt="${opt}" data-idx="${index}" value="${escapeHtml(q.opsi?.[opt] || '')}" placeholder="Jawaban opsi ${opt} (teks/opsional jika gambar)" class="q-opt-input w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600" />
+                          <div contenteditable="true" data-q-rich="opsi" data-q-opt="${opt}" data-idx="${index}" data-placeholder="Jawaban opsi ${opt} (teks/opsional jika gambar)" class="q-rich-input q-opt-rich w-full min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600 bg-white leading-snug break-words">${formatEditorRichHtml(q.opsi?.[opt] || '')}</div>
                           <label class="cursor-pointer p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 shrink-0 transition" title="Upload gambar untuk opsi ${opt}">
                             <i data-lucide="image-plus" class="w-4 h-4"></i>
                             <input type="file" accept="image/*" data-opt-img-idx="${index}" data-opt-img-key="${opt}" class="hidden" />
@@ -4079,7 +4081,7 @@ KUNCI JAWABAN
                         </div>
                         ${q.opsi_gambar?.[opt] ? `
                           <div class="ml-9 p-2 rounded-xl bg-slate-50 border border-slate-200 inline-flex items-center gap-2">
-                            <img src="${q.opsi_gambar[opt]}" alt="Gambar Opsi ${opt}" class="h-14 w-auto max-w-[120px] rounded-lg object-contain bg-white border border-slate-200" />
+                            <img src="${q.opsi_gambar[opt]}" alt="Gambar Opsi ${opt}" class="h-16 w-auto max-w-[140px] rounded-lg object-contain bg-white border border-slate-200" />
                             <button type="button" data-remove-opt-img-idx="${index}" data-remove-opt-img-key="${opt}" class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold hover:bg-rose-200 transition">Hapus</button>
                           </div>
                         ` : ''}
@@ -4282,7 +4284,8 @@ KUNCI JAWABAN
           <div class="${ex.jumlah_kolom === 2 ? 'exam-columns-2' : 'exam-columns-1'}">
             ${numberedPG.map(q => {
         const opts = ['A', 'B', 'C', 'D'].slice(0, q.opsi_jumlah || 4);
-        const maxOptLen = Math.max(...opts.map(k => (q.opsi?.[k] || '').trim().length));
+        const stripHtmlTags = (s) => String(s || '').replace(/<[^>]+>/g, '');
+        const maxOptLen = Math.max(...opts.map(k => stripHtmlTags(q.opsi?.[k] || '').trim().length));
         const hasArabicOpt = opts.some(k => /[\u0600-\u06FF]/.test(q.opsi?.[k] || ''));
         const hasImgOpt = opts.some(k => Boolean(q.opsi_gambar?.[k]));
 
@@ -4330,9 +4333,9 @@ KUNCI JAWABAN
           return `
                         <div style="display: flex; align-items: flex-start; gap: ${optImg ? '10px' : '5px'}; min-width: 0;">
                           <span style="flex-shrink: 0; font-weight: ${includeAnswerKey && q.kunci_jawaban === opt ? 'bold' : 'normal'}; text-decoration: ${includeAnswerKey && q.kunci_jawaban === opt ? 'underline' : 'none'};">${opt}.</span>
-                          <div style="word-break: break-word; min-width: 0;">
+                          <div style="flex: 1; word-break: break-word; min-width: 0;">
                             ${optText ? `<div>${formatMixedText(optText)}</div>` : ''}
-                            ${optImg ? `<img src="${optImg}" style="height: ${layoutMode === 'horizontal' && opts.length >= 4 ? '105px' : '120px'}; width: auto; max-width: 100%; object-fit: contain; display: block; margin-top: ${optText ? '4px' : '0'}; border: 0.75pt solid #94a3b8; border-radius: 6px; background: #fff;" />` : ''}
+                            ${optImg ? `<img src="${optImg}" style="max-height: ${layoutMode === 'horizontal' && opts.length >= 4 ? '105px' : '120px'}; height: auto; width: auto; max-width: 100%; object-fit: contain; display: block; margin-top: ${optText ? '4px' : '0'}; border: 0.75pt solid #94a3b8; border-radius: 6px; background: #fff;" />` : ''}
                           </div>
                         </div>
                       `;
@@ -5426,6 +5429,9 @@ KUNCI JAWABAN
     // ==========================================
     function renderApp() {
       const container = document.getElementById('main-container');
+      const appRoot = document.getElementById('app-root');
+      const prevMenu = renderApp._lastMenu;
+      const prevScroll = (appRoot && prevMenu === state.activeMenu) ? appRoot.scrollTop : 0;
 
       if (!state.currentUser) {
         container.innerHTML = renderLoginView();
@@ -5452,10 +5458,14 @@ KUNCI JAWABAN
       else if (state.activeMenu === 'logs') innerView = renderLogsView();
       else if (state.activeMenu === 'settings') innerView = renderSettingsView();
 
+      renderApp._lastMenu = state.activeMenu;
       savePersistedUIState();
       container.innerHTML = renderShell(innerView);
       bindAppEvents();
       lucide.createIcons();
+      if (appRoot) {
+        appRoot.scrollTop = (prevMenu === state.activeMenu) ? prevScroll : 0;
+      }
     }
 
     function showExamMetaModal() {
@@ -6090,17 +6100,78 @@ KUNCI JAWABAN
           showToast(`Berhasil mengacak ${shuffledPg.length} soal & opsi Pilihan Ganda (kunci jawaban otomatis disesuaikan)!`);
         });
 
-        // Question & Stimulus Rich Text Field Updates
-        document.querySelectorAll('.q-rich-input').forEach(richEl => {
-          const richField = richEl.getAttribute('data-q-rich') || 'pertanyaan';
-          richEl.addEventListener('input', () => {
-            const idx = parseInt(richEl.getAttribute('data-idx'), 10);
-            if (ex.questions[idx]) {
-              ex.questions[idx][richField] = sanitizeQuestionHtml(richEl.innerHTML);
-              savePersistedUIState();
+        // Unified Format Toolbar State & Field-Scoped Rich Text Editing (Pengantar, Pertanyaan, Opsi A-D)
+        const activeRichByCard = {};
+        const getRichTargetLabel = (field, opt) => {
+          if (field === 'stimulus_judul') return 'Perintah Pengantar';
+          if (field === 'stimulus_teks') return 'Isi Pengantar';
+          if (field === 'opsi') return `Pilihan ${opt || ''}`;
+          return 'Pertanyaan';
+        };
+        const captureRangeIfInside = (el) => {
+          const sel = window.getSelection();
+          if (sel && sel.rangeCount > 0 && el.contains(sel.anchorNode) && el.contains(sel.focusNode)) {
+            return sel.getRangeAt(0).cloneRange();
+          }
+          return null;
+        };
+        const updateCardFmtButtons = (idx) => {
+          const tracked = activeRichByCard[idx];
+          const badgeEl = document.querySelector(`[data-fmt-badge-idx="${idx}"]`);
+          if (badgeEl && tracked) {
+            badgeEl.textContent = `Aktif: ${getRichTargetLabel(tracked.field, tracked.opt)}`;
+            badgeEl.className = 'fmt-active-field-badge px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-[10px] font-bold text-blue-700';
+          }
+          const sel = window.getSelection();
+          const isInsideTracked = Boolean(tracked?.el && sel && sel.rangeCount > 0 && tracked.el.contains(sel.anchorNode));
+          document.querySelectorAll(`.fmt-q-btn[data-fmt-idx="${idx}"]`).forEach(btn => {
+            const tag = btn.getAttribute('data-fmt-tag');
+            const cmd = tag === 'b' ? 'bold' : (tag === 'i' ? 'italic' : 'underline');
+            let isOn = false;
+            if (isInsideTracked) {
+              try { isOn = document.queryCommandState(cmd); } catch (e) { isOn = false; }
             }
+            const dot = btn.querySelector('.fmt-dot');
+            btn.classList.toggle('bg-blue-600', isOn);
+            btn.classList.toggle('text-white', isOn);
+            btn.classList.toggle('border-blue-700', isOn);
+            btn.classList.toggle('shadow-sm', isOn);
+            btn.classList.toggle('text-slate-700', !isOn);
+            btn.classList.toggle('hover:bg-blue-50', !isOn);
+            btn.classList.toggle('border-transparent', !isOn);
+            btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+            if (dot) dot.classList.toggle('hidden', !isOn);
           });
-          if (richField === 'stimulus_judul') {
+        };
+        const syncRichFieldValue = (idx, field, opt, richEl) => {
+          if (!ex.questions[idx]) return;
+          const cleaned = sanitizeQuestionHtml(richEl.innerHTML);
+          if (field === 'opsi') {
+            if (!ex.questions[idx].opsi) ex.questions[idx].opsi = { A: '', B: '', C: '', D: '' };
+            ex.questions[idx].opsi[opt] = cleaned.replace(/\n+/g, ' ').trim();
+          } else {
+            ex.questions[idx][field] = cleaned;
+          }
+          savePersistedUIState();
+        };
+
+        document.querySelectorAll('.q-rich-input').forEach(richEl => {
+          const idx = parseInt(richEl.getAttribute('data-idx'), 10);
+          const richField = richEl.getAttribute('data-q-rich') || 'pertanyaan';
+          const richOpt = richEl.getAttribute('data-q-opt') || '';
+          const track = () => {
+            const r = captureRangeIfInside(richEl) || activeRichByCard[idx]?.range || null;
+            activeRichByCard[idx] = { el: richEl, field: richField, opt: richOpt, range: r };
+            updateCardFmtButtons(idx);
+          };
+          richEl.addEventListener('focus', track);
+          richEl.addEventListener('mouseup', track);
+          richEl.addEventListener('keyup', track);
+          richEl.addEventListener('input', () => {
+            syncRichFieldValue(idx, richField, richOpt, richEl);
+            track();
+          });
+          if (richField === 'stimulus_judul' || richField === 'opsi') {
             richEl.addEventListener('keydown', (e) => {
               if (e.key === 'Enter') e.preventDefault();
             });
@@ -6108,24 +6179,69 @@ KUNCI JAWABAN
           richEl.addEventListener('paste', (e) => {
             e.preventDefault();
             const text = (e.clipboardData || window.clipboardData).getData('text/plain');
-            document.execCommand('insertText', false, richField === 'stimulus_judul' ? text.replace(/\r?\n/g, ' ') : text);
+            const singleLine = (richField === 'stimulus_judul' || richField === 'opsi');
+            document.execCommand('insertText', false, singleLine ? text.replace(/\r?\n/g, ' ') : text);
           });
         });
+
+        if (window.__enaskahSelectionHandler) {
+          document.removeEventListener('selectionchange', window.__enaskahSelectionHandler);
+        }
+        window.__enaskahSelectionHandler = () => {
+          const activeEl = document.activeElement?.closest?.('.q-rich-input');
+          if (!activeEl) return;
+          const idx = parseInt(activeEl.getAttribute('data-idx'), 10);
+          if (Number.isNaN(idx)) return;
+          const richField = activeEl.getAttribute('data-q-rich') || 'pertanyaan';
+          const richOpt = activeEl.getAttribute('data-q-opt') || '';
+          const r = captureRangeIfInside(activeEl);
+          activeRichByCard[idx] = { el: activeEl, field: richField, opt: richOpt, range: r };
+          updateCardFmtButtons(idx);
+        };
+        document.addEventListener('selectionchange', window.__enaskahSelectionHandler);
 
         document.querySelectorAll('.fmt-q-btn').forEach(btn => {
           btn.addEventListener('mousedown', (e) => e.preventDefault());
           btn.addEventListener('click', () => {
             const tag = btn.getAttribute('data-fmt-tag');
-            const targetField = btn.getAttribute('data-fmt-target') || 'pertanyaan';
             const idx = parseInt(btn.getAttribute('data-fmt-idx'), 10);
-            const richEl = document.querySelector(`.q-rich-input[data-q-rich="${targetField}"][data-idx="${idx}"]`);
-            if (!richEl || !ex.questions[idx]) return;
+            const focusedInCard = document.activeElement?.closest?.(`.q-rich-input[data-idx="${idx}"]`);
+            const tracked = focusedInCard
+              ? {
+                  el: focusedInCard,
+                  field: focusedInCard.getAttribute('data-q-rich') || 'pertanyaan',
+                  opt: focusedInCard.getAttribute('data-q-opt') || '',
+                  range: captureRangeIfInside(focusedInCard)
+                }
+              : activeRichByCard[idx];
 
-            richEl.focus();
+            if (!tracked?.el || !document.body.contains(tracked.el) || !ex.questions[idx]) {
+              showToast('Klik atau blok teks pada Pengantar, Pertanyaan, atau Opsi A-D di nomor ini terlebih dahulu.', 'info');
+              return;
+            }
+
+            const sel = window.getSelection();
+            const hasSelInside = Boolean(sel && sel.rangeCount > 0 && tracked.el.contains(sel.anchorNode) && tracked.el.contains(sel.focusNode));
+            if (!hasSelInside) {
+              tracked.el.focus();
+              if (tracked.range && tracked.el.contains(tracked.range.commonAncestorContainer)) {
+                sel.removeAllRanges();
+                sel.addRange(tracked.range);
+              } else {
+                const fallbackRange = document.createRange();
+                fallbackRange.selectNodeContents(tracked.el);
+                fallbackRange.collapse(false);
+                sel.removeAllRanges();
+                sel.addRange(fallbackRange);
+              }
+            }
+
             const cmd = tag === 'b' ? 'bold' : (tag === 'i' ? 'italic' : 'underline');
             document.execCommand(cmd, false, null);
-            ex.questions[idx][targetField] = sanitizeQuestionHtml(richEl.innerHTML);
-            savePersistedUIState();
+            tracked.range = captureRangeIfInside(tracked.el);
+            activeRichByCard[idx] = tracked;
+            syncRichFieldValue(idx, tracked.field, tracked.opt, tracked.el);
+            updateCardFmtButtons(idx);
           });
         });
 
@@ -6159,16 +6275,7 @@ KUNCI JAWABAN
           });
         });
 
-        // Option Text Updates
-        document.querySelectorAll('.q-opt-input').forEach(el => {
-          el.addEventListener('input', (e) => {
-            const idx = parseInt(el.getAttribute('data-idx'));
-            const opt = el.getAttribute('data-q-opt');
-            if (!ex.questions[idx].opsi) ex.questions[idx].opsi = {};
-            ex.questions[idx].opsi[opt] = e.target.value;
-            savePersistedUIState();
-          });
-        });
+        // (Rich options A-D handled cleanly by .q-rich-input above)
 
         // Answer Key Toggle (klik lagi opsi aktif atau klik "Tanpa Kunci" untuk menghapus)
         document.querySelectorAll('.set-key-btn').forEach(btn => {
@@ -6254,13 +6361,18 @@ KUNCI JAWABAN
           input.addEventListener('change', async (e) => {
             const idx = parseInt(input.getAttribute('data-opt-img-idx'), 10);
             const optKey = input.getAttribute('data-opt-img-key');
-            const file = e.target.files[0];
-            if (file && ex.questions[idx]) {
-              const base64 = await compressImageToBase64(file, 400);
+            const file = e.target.files?.[0];
+            if (!file || !ex.questions[idx]) return;
+            try {
+              const base64 = await compressImageToBase64(file, 360);
               if (!ex.questions[idx].opsi_gambar) ex.questions[idx].opsi_gambar = {};
               ex.questions[idx].opsi_gambar[optKey] = base64;
+              e.target.value = '';
+              savePersistedUIState();
               showToast(`Gambar opsi ${optKey} berhasil disisipkan!`);
               renderApp();
+            } catch (err) {
+              showToast(`Gagal memproses gambar opsi ${optKey}.`, 'error');
             }
           });
         });
