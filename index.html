@@ -1847,6 +1847,42 @@ KUNCI JAWABAN
       return `width="${maxW}" style="max-width: ${maxW}px; max-height: ${maxH}px;${extraStyle}"`;
     }
 
+    function formatStimulusParagraphsHtml(text) {
+      if (!text) return '';
+      return String(text).split(/\r?\n/).map(line => {
+        const plain = line.replace(/<[^>]+>/g, '').trim();
+        if (!plain) return '<div style="height: 4pt;"></div>';
+        return `<div style="text-align: ${plain.length >= 110 ? 'justify' : 'left'};">${formatMixedText(line)}</div>`;
+      }).join('');
+    }
+
+    function getShuffledMatchChoices(ex, numberedMatch) {
+      if (!numberedMatch || !numberedMatch.length) return [];
+      const rawChoices = numberedMatch.map((q, idx) => {
+        const text = (q.pasangan || q.kunci_jawaban || '').trim();
+        let hash = 0;
+        const seed = `${ex.id || 'exam'}_${idx}_${text}`;
+        for (let c = 0; c < seed.length; c++) {
+          hash = ((hash << 5) - hash) + seed.charCodeAt(c);
+          hash |= 0;
+        }
+        return { origIdx: idx, text, sortKey: hash };
+      });
+      let shuffled = [...rawChoices].sort((a, b) => a.sortKey - b.sortKey);
+      if (shuffled.length > 1 && shuffled.every((item, idx) => item.origIdx === idx)) {
+        shuffled.push(shuffled.shift());
+      }
+      shuffled = shuffled.map((item, pos) => {
+        const letter = pos < 26 ? String.fromCharCode(65 + pos) : `A${pos - 25}`;
+        return { ...item, letter };
+      });
+      numberedMatch.forEach((q, idx) => {
+        const found = shuffled.find(c => c.origIdx === idx);
+        q.matchedLetter = found ? found.letter : '-';
+      });
+      return shuffled;
+    }
+
     function buildExamSheetInnerHtml(ex, includeAnswerKey = false, imgDimMap = {}) {
       const questions = ex.questions || [];
       let counter = 1;
@@ -1874,29 +1910,19 @@ KUNCI JAWABAN
       const renderStimulus = (q) => {
         if (!q.stimulus_judul && !q.stimulus_teks && !q.stimulus_gambar) return '';
         return `
-          <div style="margin-top: 6pt; margin-bottom: 6pt; page-break-inside: avoid;">
-            ${q.stimulus_judul ? `<div style="font-weight: bold; margin-bottom: 3pt;">${formatMixedText(q.stimulus_judul)}</div>` : ''}
-            ${q.stimulus_teks ? `<div style="margin-bottom: 3pt; text-align: justify;">${formatMixedText(q.stimulus_teks)}</div>` : ''}
+          <div style="margin-top: 5pt; margin-bottom: 5pt; page-break-inside: avoid; page-break-after: avoid;">
+            ${q.stimulus_judul ? `<div style="font-weight: bold; margin-bottom: 3pt; text-align: left;">${formatMixedText(q.stimulus_judul)}</div>` : ''}
+            ${q.stimulus_teks ? `<div style="margin-bottom: 3pt;">${formatStimulusParagraphsHtml(q.stimulus_teks)}</div>` : ''}
             ${q.stimulus_gambar ? `<div style="margin: 4pt 0;"><img src="${q.stimulus_gambar}" ${formatWordCustomImageAttrs(q.stimulus_gambar, q.stimulus_gambar_width, q.stimulus_gambar_height, imgDimMap, 240, 130)} /></div>` : ''}
           </div>
         `;
       };
 
-      const renderStemAndImage = (q, defaultMaxH = 110, extraStyle = '') => `
-        <div>${formatMixedText(q.pertanyaan)}</div>
-        ${q.gambar_base64 ? `
-          <div style="margin: 5px 0;">
-            <img src="${q.gambar_base64}" style="${getQuestionImageInlineStyle(q, defaultMaxH, extraStyle)}" />
-          </div>
-        ` : ''}
-        ${q.pertanyaan_bawah ? `<div style="margin-top: 2px;">${formatMixedText(q.pertanyaan_bawah)}</div>` : ''}
-      `;
-
       const opsiLabel = (ex.kelas === "I") ? "A atau B" : (ex.kelas === "II" || ex.kelas === "III") ? "A, B, atau C" : "A, B, C, atau D";
 
       const kopDim = imgDimMap && state.kop.banner_url ? imgDimMap[state.kop.banner_url] : null;
-      const targetWordWidthCm = 18;
-      const targetWordWidthPx = 680;
+      const targetWordWidthCm = 18.6;
+      const targetWordWidthPx = 703;
       let kopImgSizeAttrs = `width="${targetWordWidthPx}" style="width: ${targetWordWidthCm}cm; display: block; margin: 0;"`;
       if (kopDim && kopDim.w > 0 && kopDim.h > 0) {
         const ratio = kopDim.h / kopDim.w;
@@ -1906,8 +1932,8 @@ KUNCI JAWABAN
       }
 
       const kopHtml = (state.kop.mode !== 'text' && state.kop.banner_url)
-        ? `<table style="width: 18cm; table-layout: fixed; margin: 0; border-collapse: collapse;"><tr><td style="width: 18cm; padding: 0; text-align: center; line-height: 100%; mso-line-height-rule: exactly;"><img src="${state.kop.banner_url}" ${kopImgSizeAttrs} /></td></tr></table>`
-        : `<table style="width: 18cm; table-layout: fixed; border-bottom: 2.5pt solid #000; margin-bottom: 0pt; border-collapse: collapse;">
+        ? `<table style="width: 18.6cm; table-layout: fixed; margin: 0; border-collapse: collapse;"><tr><td style="width: 18.6cm; padding: 0; text-align: center; line-height: 100%; mso-line-height-rule: exactly;"><img src="${state.kop.banner_url}" ${kopImgSizeAttrs} /></td></tr></table>`
+        : `<table style="width: 18.6cm; table-layout: fixed; border-bottom: 2.5pt solid #000; margin-bottom: 0pt; border-collapse: collapse;">
              <tr>
                ${state.kop.logo_base64 ? `<td style="width: 60pt; text-align: center; vertical-align: middle; padding-bottom: 4pt;"><img src="${state.kop.logo_base64}" width="55" height="55" /></td>` : ''}
                <td style="text-align: center; vertical-align: middle; padding-bottom: 4pt;">
@@ -1967,14 +1993,16 @@ KUNCI JAWABAN
         ${q.pertanyaan_bawah ? `<div style="margin-top: 2pt;">${formatMixedText(q.pertanyaan_bawah)}</div>` : ''}
       `;
 
+      const shuffledWordMatchChoices = getShuffledMatchChoices(ex, numberedMatch);
+
       const pgHtml = numberedPG.length ? `
-        <p style="font-weight: bold; margin: 0pt 0pt 6pt 0pt; mso-margin-bottom-alt: 6pt; line-height: 100%;">${getSectionPrefix('PG')}Berilah tanda silang (x) pada salah satu huruf ${opsiLabel} yang kamu anggap benar!</p>
+        <p style="font-weight: bold; margin: 0pt 0pt 5pt 0pt; line-height: 130%;">${getSectionPrefix('PG')}Berilah tanda silang (x) pada salah satu huruf ${opsiLabel} yang kamu anggap benar!</p>
         ${numberedPG.map(q => `
           ${renderStimulus(q)}
-          <table style="width: 18cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse; page-break-inside: avoid;">
+          <table style="width: 18.6cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse; page-break-inside: avoid;">
             <tr>
-              <td style="width: 22pt; vertical-align: top;">${q.displayNo}.</td>
-              <td style="vertical-align: top; word-wrap: break-word;">
+              <td style="width: 20pt; vertical-align: top; padding-bottom: 4pt;">${q.displayNo}.</td>
+              <td style="vertical-align: top; word-wrap: break-word; padding-bottom: 4pt;">
                 ${renderWordStemAndImage(q)}
                 ${renderPgOptionsTable(q)}
               </td>
@@ -1984,55 +2012,61 @@ KUNCI JAWABAN
       ` : '';
 
       const bsHtml = numberedBS.length ? `
-        <p style="font-weight: bold; margin: 6pt 0 0pt 0; line-height: 100%;">${getSectionPrefix('BS')}Tentukan Benar (B) atau Salah (S) pada pernyataan berikut!</p>
+        <p style="font-weight: bold; margin: 6pt 0pt 5pt 0pt; line-height: 130%; page-break-after: avoid;">${getSectionPrefix('BS')}Berilah tanda silang (x) pada huruf B jika pernyataan benar atau S jika pernyataan salah!</p>
         ${numberedBS.map(q => `
-          <table style="width: 18cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse;">
+          ${renderStimulus(q)}
+          <table style="width: 18.6cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse; page-break-inside: avoid;">
             <tr>
-              <td style="width: 22pt; vertical-align: top;">${q.displayNo}.</td>
-              <td style="vertical-align: top; word-wrap: break-word;">${renderWordStemAndImage(q)}</td>
-              <td style="width: 55pt; text-align: right; vertical-align: top; font-weight: bold;">( B / S )</td>
+              <td style="width: 20pt; vertical-align: top; padding-bottom: 4pt;">${q.displayNo}.</td>
+              <td style="vertical-align: top; word-wrap: break-word; padding-bottom: 4pt;">${renderWordStemAndImage(q)}</td>
+              <td style="width: 55pt; text-align: right; vertical-align: top; font-weight: bold; padding-bottom: 4pt;">( B / S )</td>
             </tr>
           </table>
         `).join('')}
       ` : '';
 
       const matchHtml = numberedMatch.length ? `
-        <p style="font-weight: bold; margin: 6pt 0 0pt 0; line-height: 100%;">${getSectionPrefix('MENJODOHKAN')}Jodohkan pernyataan di sebelah kiri dengan pasangan yang tepat di sebelah kanan!</p>
-        <table style="width: 18cm; table-layout: fixed; border-collapse: collapse; margin-bottom: 8pt;">
+        <p style="font-weight: bold; margin: 6pt 0pt 5pt 0pt; line-height: 130%; page-break-after: avoid;">${getSectionPrefix('MENJODOHKAN')}Jodohkan pernyataan pada kolom sebelah kiri dengan pasangan jawaban yang tepat pada kolom sebelah kanan!</p>
+        <table style="width: 18.6cm; table-layout: fixed; border-collapse: collapse; margin-bottom: 6pt;">
           <tr>
-            <th style="border: 0.75pt solid #000; padding: 4pt; text-align: left; width: 45%;">Pernyataan / Soal</th>
-            <th style="border: 0.75pt solid #000; padding: 4pt; text-align: center; width: 15%;">Jawaban</th>
-            <th style="border: 0.75pt solid #000; padding: 4pt; text-align: left; width: 40%;">Pilihan Pasangan</th>
+            <th style="border: 0.75pt solid #000; padding: 4pt 6pt; text-align: left; width: 52%;">Pernyataan / Soal</th>
+            <th style="border: 0.75pt solid #000; padding: 4pt 6pt; text-align: center; width: 10%;">Jawab</th>
+            <th style="border: 0.75pt solid #000; padding: 4pt 6pt; text-align: left; width: 38%;">Pilihan Jawaban</th>
           </tr>
-          ${numberedMatch.map((q, idx) => `
+          ${numberedMatch.map((q, idx) => {
+        const rightChoice = shuffledWordMatchChoices[idx];
+        return `
             <tr>
-              <td style="border: 0.75pt solid #000; padding: 4pt;">${q.displayNo}. ${renderWordStemAndImage(q)}</td>
-              <td style="border: 0.75pt solid #000; padding: 4pt; text-align: center;">( ...... )</td>
-              <td style="border: 0.75pt solid #000; padding: 4pt;">${String.fromCharCode(65 + idx)}. ${formatMixedText(q.pasangan || q.kunci_jawaban || '')}</td>
+              <td style="border: 0.75pt solid #000; padding: 4pt 6pt; vertical-align: top;">${q.displayNo}. ${renderWordStemAndImage(q)}</td>
+              <td style="border: 0.75pt solid #000; padding: 4pt; text-align: center; vertical-align: middle; font-weight: bold;">( ...... )</td>
+              <td style="border: 0.75pt solid #000; padding: 4pt 6pt; vertical-align: top;"><strong>${rightChoice ? rightChoice.letter : ''}.</strong> ${rightChoice ? formatMixedText(rightChoice.text) : ''}</td>
             </tr>
-          `).join('')}
+          `;
+      }).join('')}
         </table>
       ` : '';
 
       const isianHtml = numberedIsian.length ? `
-        <p style="font-weight: bold; margin: 6pt 0 0pt 0; line-height: 100%;">${getSectionPrefix('ISIAN')}Isilah titik-titik di bawah ini dengan jawaban yang benar!</p>
+        <p style="font-weight: bold; margin: 6pt 0pt 5pt 0pt; line-height: 130%; page-break-after: avoid;">${getSectionPrefix('ISIAN')}Isilah titik-titik di bawah ini dengan jawaban yang benar!</p>
         ${numberedIsian.map(q => `
-          <table style="width: 18cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse;">
+          ${renderStimulus(q)}
+          <table style="width: 18.6cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse; page-break-inside: avoid;">
             <tr>
-              <td style="width: 22pt; vertical-align: top;">${q.displayNo}.</td>
-              <td style="vertical-align: top; word-wrap: break-word;">${renderWordStemAndImage(q)}</td>
+              <td style="width: 20pt; vertical-align: top; padding-bottom: 4pt;">${q.displayNo}.</td>
+              <td style="vertical-align: top; word-wrap: break-word; padding-bottom: 4pt;">${renderWordStemAndImage(q)}</td>
             </tr>
           </table>
         `).join('')}
       ` : '';
 
       const uraianHtml = numberedUraian.length ? `
-        <p style="font-weight: bold; margin: 6pt 0 0pt 0; line-height: 100%;">${getSectionPrefix('URAIAN')}Jawablah pertanyaan-pertanyaan di bawah ini dengan jawaban yang benar!</p>
+        <p style="font-weight: bold; margin: 6pt 0pt 5pt 0pt; line-height: 130%; page-break-after: avoid;">${getSectionPrefix('URAIAN')}Jawablah pertanyaan-pertanyaan di bawah ini dengan jawaban yang benar!</p>
         ${numberedUraian.map(q => `
-          <table style="width: 18cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse;">
+          ${renderStimulus(q)}
+          <table style="width: 18.6cm; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse; page-break-inside: avoid;">
             <tr>
-              <td style="width: 22pt; vertical-align: top;">${q.displayNo}.</td>
-              <td style="vertical-align: top; word-wrap: break-word;">${renderWordStemAndImage(q)}</td>
+              <td style="width: 20pt; vertical-align: top; padding-bottom: 4pt;">${q.displayNo}.</td>
+              <td style="vertical-align: top; word-wrap: break-word; padding-bottom: 4pt;">${renderWordStemAndImage(q)}</td>
             </tr>
           </table>
         `).join('')}
@@ -2040,15 +2074,15 @@ KUNCI JAWABAN
 
       return `
         ${kopHtml}
-        <div style="text-align: center; font-weight: bold; font-size: 12pt; line-height: 100%; margin-top: 6pt; mso-margin-top-alt: 6pt; margin-bottom: 6pt;">
-          <div style="line-height: 100%; margin-top: 6pt; mso-margin-top-alt: 6pt;">${escapeHtml(ex.judul_ujian)}</div>
-          <div style="line-height: 100%;">MATA PELAJARAN : ${escapeHtml((ex.mapel || '').toUpperCase())}</div>
-          <div style="line-height: 100%;">KELAS ${escapeHtml(ex.kelas)} SEMESTER ${escapeHtml(ex.semester)} TAHUN PELAJARAN ${escapeHtml(ex.tahun_pelajaran)}</div>
+        <div style="text-align: center; font-weight: bold; font-size: 12pt; line-height: 130%; margin-top: 4pt; margin-bottom: 5pt;">
+          <div>${escapeHtml(ex.judul_ujian)}</div>
+          <div>MATA PELAJARAN : ${escapeHtml((ex.mapel || '').toUpperCase())}</div>
+          <div>KELAS ${escapeHtml(ex.kelas)} SEMESTER ${escapeHtml(ex.semester)} TAHUN PELAJARAN ${escapeHtml(ex.tahun_pelajaran)}</div>
         </div>
-        <table style="width: 18cm; table-layout: fixed; border-top: 1pt solid #000; border-bottom: 1.5pt solid #000; margin-bottom: 10pt; font-weight: bold; font-size: 11pt; border-collapse: collapse;">
+        <table style="width: 18.6cm; table-layout: fixed; border-top: 1pt solid #000; border-bottom: 1.5pt solid #000; margin-bottom: 6pt; font-weight: bold; font-size: 11pt; border-collapse: collapse;">
           <tr>
-            <td style="padding: 3pt 0; text-align: left; line-height: 100%;">Nama : ........................................................................</td>
-            <td style="padding: 3pt 0; text-align: right; width: 130pt; line-height: 100%;">No. Absen : ...............</td>
+            <td style="padding: 3pt 0; text-align: left; line-height: 120%;">Nama : ......................................................................................</td>
+            <td style="padding: 3pt 0; text-align: right; width: 125pt; line-height: 120%;">No. Absen : ...............</td>
           </tr>
         </table>
         ${pgHtml}${bsHtml}${matchHtml}${isianHtml}${uraianHtml}
@@ -2081,10 +2115,10 @@ KUNCI JAWABAN
           <title>${escapeHtml(formatPrintFilename(exam))}</title>
           <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->
           <style>
-            @page WordSection1 { size: 21cm 29.7cm; margin: 1.2cm 1.5cm; mso-header-margin: 0.5cm; mso-footer-margin: 0.5cm; }
+            @page WordSection1 { size: 21cm 29.7cm; margin: 0.8cm 1.2cm; mso-header-margin: 0.4cm; mso-footer-margin: 0.4cm; }
             div.WordSection1 { page: WordSection1; }
-            body { font-family: 'Times New Roman', serif; font-size: 11.5pt; line-height: 150%; color: #000; margin: 0; }
-            p, div, td, th { margin-top: 0pt; margin-bottom: 0pt; mso-margin-top-alt: 0pt; mso-margin-bottom-alt: 0pt; line-height: 150%; }
+            body { font-family: 'Times New Roman', serif; font-size: 11.5pt; line-height: 138%; color: #000; margin: 0; }
+            p, div, td, th { margin-top: 0pt; margin-bottom: 0pt; line-height: 138%; }
             .arabic-text { font-family: 'Amiri', 'Traditional Arabic', serif; font-size: 14pt; direction: rtl; }
           </style>
         </head>
@@ -4354,31 +4388,7 @@ KUNCI JAWABAN
       const numberedIsian = isianQuestions.map(q => ({ ...q, displayNo: runningNumber++ }));
       const numberedUraian = uraianQuestions.map(q => ({ ...q, displayNo: runningNumber++ }));
 
-      let shuffledMatchChoices = [];
-      if (numberedMatch.length > 0) {
-        const rawChoices = numberedMatch.map((q, idx) => {
-          const text = (q.pasangan || q.kunci_jawaban || '').trim();
-          let hash = 0;
-          const seed = `${ex.id || 'exam'}_${idx}_${text}`;
-          for (let c = 0; c < seed.length; c++) {
-            hash = ((hash << 5) - hash) + seed.charCodeAt(c);
-            hash |= 0;
-          }
-          return { origIdx: idx, text, sortKey: hash };
-        });
-        shuffledMatchChoices = [...rawChoices].sort((a, b) => a.sortKey - b.sortKey);
-        if (shuffledMatchChoices.length > 1 && shuffledMatchChoices.every((item, idx) => item.origIdx === idx)) {
-          shuffledMatchChoices.push(shuffledMatchChoices.shift());
-        }
-        shuffledMatchChoices = shuffledMatchChoices.map((item, pos) => {
-          const letter = pos < 26 ? String.fromCharCode(65 + pos) : `A${pos - 25}`;
-          return { ...item, letter };
-        });
-        numberedMatch.forEach((q, idx) => {
-          const found = shuffledMatchChoices.find(c => c.origIdx === idx);
-          q.matchedLetter = found ? found.letter : '-';
-        });
-      }
+      let shuffledMatchChoices = getShuffledMatchChoices(ex, numberedMatch);
 
       const activeSections = [];
       if (numberedPG.length > 0) activeSections.push('PG');
@@ -4399,7 +4409,7 @@ KUNCI JAWABAN
         return `
           <div class="question-item" style="margin-top: 6px; margin-bottom: 6px; break-after: avoid;">
             ${q.stimulus_judul ? `<div style="font-weight: bold; margin-bottom: 4px;">${formatMixedText(q.stimulus_judul)}</div>` : ''}
-            ${q.stimulus_teks ? `<div style="margin-bottom: 4px; text-align: justify;">${formatMixedText(q.stimulus_teks)}</div>` : ''}
+            ${q.stimulus_teks ? `<div style="margin-bottom: 4px;">${formatStimulusParagraphsHtml(q.stimulus_teks)}</div>` : ''}
             ${q.stimulus_gambar ? `
               <div style="margin: 4px 0;">
                 <img src="${q.stimulus_gambar}" style="${getCustomImageInlineStyle(q.stimulus_gambar_width, q.stimulus_gambar_height, 140)}" />
@@ -4689,31 +4699,7 @@ KUNCI JAWABAN
       const numberedUraian = uraianQuestions.map(q => ({ ...q, displayNo: runningNumber++ }));
 
       // Acak deterministik kolom kanan soal Menjodohkan agar tidak urut lurus A, B, C...
-      let shuffledMatchChoices = [];
-      if (numberedMatch.length > 0) {
-        const rawChoices = numberedMatch.map((q, idx) => {
-          const text = (q.pasangan || q.kunci_jawaban || '').trim();
-          let hash = 0;
-          const seed = `${ex.id || 'exam'}_${idx}_${text}`;
-          for (let c = 0; c < seed.length; c++) {
-            hash = ((hash << 5) - hash) + seed.charCodeAt(c);
-            hash |= 0;
-          }
-          return { origIdx: idx, text, sortKey: hash };
-        });
-        shuffledMatchChoices = [...rawChoices].sort((a, b) => a.sortKey - b.sortKey);
-        if (shuffledMatchChoices.length > 1 && shuffledMatchChoices.every((item, idx) => item.origIdx === idx)) {
-          shuffledMatchChoices.push(shuffledMatchChoices.shift());
-        }
-        shuffledMatchChoices = shuffledMatchChoices.map((item, pos) => {
-          const letter = pos < 26 ? String.fromCharCode(65 + pos) : `A${pos - 25}`;
-          return { ...item, letter };
-        });
-        numberedMatch.forEach((q, idx) => {
-          const found = shuffledMatchChoices.find(c => c.origIdx === idx);
-          q.matchedLetter = found ? found.letter : '-';
-        });
-      }
+      let shuffledMatchChoices = getShuffledMatchChoices(ex, numberedMatch);
 
       // Hitung huruf bagian (A, B, C, D, E) secara dinamis sesuai bagian yang aktif
       const activeSections = [];
@@ -4735,7 +4721,7 @@ KUNCI JAWABAN
         return `
           <div class="question-item" style="margin-top: 6px; margin-bottom: 6px; break-after: avoid;">
             ${q.stimulus_judul ? `<div style="font-weight: bold; margin-bottom: 4px;">${formatMixedText(q.stimulus_judul)}</div>` : ''}
-            ${q.stimulus_teks ? `<div style="margin-bottom: 4px; text-align: justify;">${formatMixedText(q.stimulus_teks)}</div>` : ''}
+            ${q.stimulus_teks ? `<div style="margin-bottom: 4px;">${formatStimulusParagraphsHtml(q.stimulus_teks)}</div>` : ''}
             ${q.stimulus_gambar ? `
               <div style="margin: 4px 0;">
                 <img src="${q.stimulus_gambar}" style="${getCustomImageInlineStyle(q.stimulus_gambar_width, q.stimulus_gambar_height, 140)}" />
