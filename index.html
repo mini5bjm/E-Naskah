@@ -2725,54 +2725,173 @@ KUNCI JAWABAN
     // ==========================================
     // CRUD OPERATIONS (HYBRID PREVIEW / FIRESTORE)
     // ==========================================
-    async function saveExamToDB(examData, triggerBtn = null) {
+    const AUTO_SAVE_INTERVAL_MS = 3 * 60 * 1000;
+    const PENDING_SYNC_STORAGE_KEY = 'enaskah_pending_sync_ids';
+    let autoSaveIntervalId = null;
+    let autoSaveInFlight = false;
+
+    function formatClockHHMM(date = new Date()) {
+      const h = String(date.getHours()).padStart(2, '0');
+      const m = String(date.getMinutes()).padStart(2, '0');
+      return `${h}:${m}`;
+    }
+
+    function getPendingSyncIds() {
+      try {
+        const raw = localStorage.getItem(PENDING_SYNC_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function setPendingSyncIds(ids) {
+      try {
+        const unique = [...new Set((ids || []).filter(Boolean))];
+        if (unique.length) localStorage.setItem(PENDING_SYNC_STORAGE_KEY, JSON.stringify(unique));
+        else localStorage.removeItem(PENDING_SYNC_STORAGE_KEY);
+      } catch (e) {
+        console.warn('Pending sync queue save warning:', e);
+      }
+    }
+
+    function markPendingSyncId(examId, isPending) {
+      const ids = getPendingSyncIds();
+      if (isPending) {
+        if (!ids.includes(examId)) ids.push(examId);
+        setPendingSyncIds(ids);
+      } else if (ids.includes(examId)) {
+        setPendingSyncIds(ids.filter(id => id !== examId));
+      }
+    }
+
+    function setAutoSaveBadgeState(label, statusType = 'idle') {
+      state.lastAutoSaveLabel = label;
+      state.lastAutoSaveStatus = statusType;
+      const badge = document.getElementById('autosave-status-badge');
+      if (!badge) return;
+
+      const dotClass = statusType === 'saving'
+        ? 'bg-amber-500 animate-pulse'
+        : (statusType === 'offline' ? 'bg-amber-500' : (statusType === 'saved' ? 'bg-emerald-500' : 'bg-slate-400'));
+      const boxClass = statusType === 'offline'
+        ? 'bg-amber-50 text-amber-800 border-amber-200'
+        : (statusType === 'saved' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200');
+
+      badge.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${boxClass}`;
+      badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotClass}"></span><span>${escapeHtml(label)}</span>`;
+    }
+
+    function persistExamSnapshotsLocally(payload) {
+      try {
+        localStorage.setItem('enaskah_exams', JSON.stringify(state.exams));
+      } catch (e) {
+        console.warn('Local exams snapshot warning:', e);
+      }
+      try {
+        localStorage.setItem('enaskah_current_exam', JSON.stringify(payload || state.currentExam));
+      } catch (e) {
+        console.warn('Local currentExam snapshot warning:', e);
+      }
+    }
+
+    async function saveExamToDB(examData, triggerBtn = null, options = {}) {
+      const silent = !!options.silent;
+      if (!examData || !state.currentUser) return false;
       const isNew = !examData.id;
       const examId = examData.id || 'exam_' + Date.now();
-      const payload = {
+      const basePayload = {
         ...examData,
         id: examId,
-        pembuat_id: state.currentUser.id,
-        pembuat_nama: state.currentUser.name,
+        pembuat_id: examData.pembuat_id || state.currentUser.id,
+        pembuat_nama: examData.pembuat_nama || state.currentUser.name,
         updated_at: new Date().toISOString().split('T')[0]
       };
 
-      // Urutkan soal & beri nomor otomatis berkesinambungan (PG -> BS -> MENJODOHKAN -> ISIAN -> URAIAN)
-      const pgList = payload.questions.filter(q => q.bagian === 'PG');
-      const bsList = payload.questions.filter(q => q.bagian === 'BS');
-      const matchList = payload.questions.filter(q => q.bagian === 'MENJODOHKAN');
-      const isianList = payload.questions.filter(q => q.bagian === 'ISIAN');
-      const uraianList = payload.questions.filter(q => q.bagian === 'URAIAN');
-      const ordered = [...pgList, ...bsList, ...matchList, ...isianList, ...uraianList].map((q, idx) => ({
-        ...q,
-        nomor: idx + 1
-      }));
-      payload.questions = ordered;
+      // Saat simpan manual, urutkan soal (PG -> BS -> MENJODOHKAN -> ISIAN -> URAIAN).
+      // Saat auto-simpan latar belakang, pertahankan urutan index aktif agar DOM editor tidak bergeser.
+      let payload;
+      if (silent) {
+        payload = JSON.parse(JSON.stringify(basePayload));
+      } else {
+        const srcQuestions = Array.isArray(basePayload.questions) ? basePayload.questions : [];
+        const pgList = srcQuestions.filter(q => q.bagian === 'PG');
+        const bsList = srcQuestions.filter(q => q.bagian === 'BS');
+        const matchList = srcQuestions.filter(q => q.bagian === 'MENJODOHKAN');
+        const isianList = srcQuestions.filter(q => q.bagian === 'ISIAN');
+        const uraianList = srcQuestions.filter(q => q.bagian === 'URAIAN');
+        const ordered = [...pgList, ...bsList, ...matchList, ...isianList, ...uraianList].map((q, idx) => ({
+          ...q,
+          nomor: idx + 1
+        }));
+        payload = { ...basePayload, questions: ordered };
+      }
 
-      setButtonLoading(triggerBtn, true, 'Menyimpan...');
-      showActionOverlay({
-        stateType: 'loading',
-        title: 'Menyimpan Naskah Soal...',
-        subtitle: IS_PREVIEW ? 'Menyimpan perubahan ke penyimpanan lokal' : 'Menyinkronkan naskah ke Cloud Firebase'
-      });
+      if (!silent) {
+        setButtonLoading(triggerBtn, true, 'Menyimpan...');
+        showActionOverlay({
+          stateType: 'loading',
+          title: 'Menyimpan Naskah Soal...',
+          subtitle: IS_PREVIEW ? 'Menyimpan perubahan ke penyimpanan lokal' : 'Menyinkronkan naskah ke Cloud Firebase'
+        });
+      } else {
+        setAutoSaveBadgeState('Menyimpan otomatis...', 'saving');
+      }
 
       try {
+        let syncedToCloud = IS_PREVIEW;
         if (IS_PREVIEW) {
           const idx = state.exams.findIndex(e => e.id === examId);
           if (idx >= 0) state.exams[idx] = payload;
           else state.exams.unshift(payload);
-          localStorage.setItem('enaskah_exams', JSON.stringify(state.exams));
-          await sleep(320);
+          persistExamSnapshotsLocally(payload);
+          if (!silent) await sleep(320);
         } else {
-          await Promise.all([
-            setDoc(doc(db, 'exams', examId), payload),
-            sleep(320)
-          ]);
+          // Selalu amankan ke state & localStorage dulu agar tidak hilang bila sinyal terputus
           const idx = state.exams.findIndex(e => e.id === examId);
           if (idx >= 0) state.exams[idx] = payload;
           else state.exams.unshift(payload);
+          persistExamSnapshotsLocally(payload);
+
+          if (silent) {
+            try {
+              await setDoc(doc(db, 'exams', examId), payload);
+              syncedToCloud = true;
+              markPendingSyncId(examId, false);
+            } catch (cloudErr) {
+              console.warn('Auto-save cloud sync deferred (offline):', cloudErr);
+              syncedToCloud = false;
+              markPendingSyncId(examId, true);
+            }
+          } else {
+            await Promise.all([
+              setDoc(doc(db, 'exams', examId), payload),
+              sleep(320)
+            ]);
+            syncedToCloud = true;
+            markPendingSyncId(examId, false);
+          }
+        }
+
+        if (silent) {
+          examData.id = examId;
+          examData.pembuat_id = payload.pembuat_id;
+          examData.pembuat_nama = payload.pembuat_nama;
+          examData.updated_at = payload.updated_at;
+          persistExamSnapshotsLocally(examData);
+          const clock = formatClockHHMM();
+          if (IS_PREVIEW || syncedToCloud) {
+            setAutoSaveBadgeState(`Auto-simpan ${clock}`, 'saved');
+          } else {
+            setAutoSaveBadgeState(`Tersimpan lokal (offline) ${clock}`, 'offline');
+          }
+          return true;
         }
 
         state.currentExam = payload;
+        persistExamSnapshotsLocally(payload);
+        setAutoSaveBadgeState(`Tersimpan ${formatClockHHMM()}`, 'saved');
         showActionOverlay({
           stateType: 'success',
           title: isNew ? 'Naskah Berhasil Dibuat!' : 'Perubahan Tersimpan!',
@@ -2781,13 +2900,98 @@ KUNCI JAWABAN
         await sleep(500);
         await hideActionOverlay();
         showToast(isNew ? "Naskah soal berhasil dibuat!" : "Perubahan naskah berhasil disimpan!");
+        return true;
       } catch (err) {
         console.error("SaveExam Error:", err);
-        await hideActionOverlay();
-        showToast("Gagal menyimpan naskah soal. Coba lagi.", "error");
+        if (!silent) {
+          await hideActionOverlay();
+          showToast("Gagal menyimpan naskah soal. Coba lagi.", "error");
+        } else {
+          setAutoSaveBadgeState(`Auto-simpan gagal`, 'offline');
+        }
+        return false;
       } finally {
-        setButtonLoading(triggerBtn, false);
+        if (!silent) setButtonLoading(triggerBtn, false);
       }
+    }
+
+    async function syncPendingExamsToCloud() {
+      if (IS_PREVIEW || !state.currentUser) return 0;
+      const pendingIds = getPendingSyncIds();
+      if (!pendingIds.length) return 0;
+
+      let localSnapshot = [];
+      try {
+        const raw = localStorage.getItem('enaskah_exams');
+        localSnapshot = raw ? JSON.parse(raw) : [];
+      } catch {}
+
+      let syncedCount = 0;
+      const remaining = [];
+      for (const examId of pendingIds) {
+        const targetExam = state.exams.find(e => e.id === examId) || localSnapshot.find(e => e.id === examId);
+        if (!targetExam) continue;
+        try {
+          await setDoc(doc(db, 'exams', examId), targetExam);
+          syncedCount += 1;
+        } catch {
+          remaining.push(examId);
+        }
+      }
+      setPendingSyncIds(remaining);
+      if (syncedCount > 0) {
+        setAutoSaveBadgeState(`Sinkron Cloud ${formatClockHHMM()}`, 'saved');
+        showToast(`${syncedCount} naskah tertunda berhasil disinkronkan ke Cloud.`);
+      }
+      return syncedCount;
+    }
+
+    async function runExamAutoSave(force = false) {
+      if (autoSaveInFlight) return { skipped: true, reason: 'in_flight' };
+      if (!state.currentUser || state.currentUser.role === 'admin') {
+        return { skipped: true, reason: 'no_guru_session' };
+      }
+      if (!state.currentExam) {
+        return { skipped: true, reason: 'no_exam' };
+      }
+      if (!force && state.activeMenu !== 'editor') {
+        return { skipped: true, reason: 'not_in_editor' };
+      }
+      if (!hasUnsavedCurrentExam()) {
+        return { skipped: true, reason: 'no_changes' };
+      }
+
+      autoSaveInFlight = true;
+      try {
+        const ok = await saveExamToDB(state.currentExam, null, { silent: true });
+        return { skipped: false, ok };
+      } finally {
+        autoSaveInFlight = false;
+      }
+    }
+
+    function startExamAutoSaveScheduler() {
+      if (autoSaveIntervalId) clearInterval(autoSaveIntervalId);
+      autoSaveIntervalId = setInterval(() => {
+        runExamAutoSave();
+      }, AUTO_SAVE_INTERVAL_MS);
+
+      if (!window.__enaskahAutoSaveListenersBound) {
+        window.__enaskahAutoSaveListenersBound = true;
+        window.addEventListener('online', () => {
+          syncPendingExamsToCloud();
+        });
+        window.addEventListener('beforeunload', () => {
+          if (state.currentExam) {
+            try {
+              localStorage.setItem('enaskah_current_exam', JSON.stringify(state.currentExam));
+            } catch {}
+          }
+          if (typeof savePersistedUIState === 'function') savePersistedUIState();
+        });
+      }
+      window.__enaskahRunAutoSave = runExamAutoSave;
+      window.__enaskahAutoSaveIntervalMs = AUTO_SAVE_INTERVAL_MS;
     }
 
     async function deleteExamFromDB(examId) {
@@ -3397,9 +3601,66 @@ KUNCI JAWABAN
       renderApp();
     }
 
+    function getComparableExamJson(ex) {
+      if (!ex) return '';
+      return JSON.stringify({
+        judul_ujian: (ex.judul_ujian || '').replace(/\s*\((ASAS|ASTS|ASAT|UM)\)\s*$/i, '').trim(),
+        mapel: ex.mapel || '',
+        kelas: ex.kelas || '',
+        semester: ex.semester || '',
+        tahun_pelajaran: ex.tahun_pelajaran || '',
+        jumlah_kolom: ex.jumlah_kolom || 1,
+        default_opsi_jumlah: ex.default_opsi_jumlah || null,
+        default_opsi_layout: ex.default_opsi_layout || 'auto',
+        questions: (ex.questions || []).map(q => ({
+          bagian: q.bagian || 'PG',
+          pertanyaan: q.pertanyaan || '',
+          pertanyaan_bawah: q.pertanyaan_bawah || '',
+          gambar_base64: q.gambar_base64 || null,
+          gambar_width: q.gambar_width || null,
+          gambar_height: q.gambar_height || null,
+          has_stimulus: Boolean(q.has_stimulus || q.stimulus_judul || q.stimulus_teks || q.stimulus_gambar),
+          stimulus_judul: q.stimulus_judul || '',
+          stimulus_teks: q.stimulus_teks || '',
+          stimulus_gambar: q.stimulus_gambar || null,
+          stimulus_gambar_width: q.stimulus_gambar_width || null,
+          stimulus_gambar_height: q.stimulus_gambar_height || null,
+          opsi_jumlah: q.opsi_jumlah || 0,
+          opsi_layout: q.opsi_layout || 'auto',
+          opsi: q.opsi || { A: '', B: '', C: '', D: '' },
+          opsi_gambar: q.opsi_gambar || null,
+          pasangan: q.pasangan || '',
+          kunci_jawaban: q.kunci_jawaban || ''
+        }))
+      });
+    }
+
+    function hasUnsavedCurrentExam() {
+      const ex = state.currentExam;
+      if (!ex) return false;
+      if (!ex.id) {
+        const qs = ex.questions || [];
+        return qs.length > 1 || qs.some(q =>
+          (q.pertanyaan || '').trim() !== '' ||
+          (q.pertanyaan_bawah || '').trim() !== '' ||
+          Boolean(q.gambar_base64) ||
+          (q.stimulus_judul || '').trim() !== '' ||
+          (q.stimulus_teks || '').trim() !== '' ||
+          Boolean(q.stimulus_gambar) ||
+          (q.pasangan || '').trim() !== '' ||
+          Object.values(q.opsi || {}).some(v => (v || '').trim() !== '') ||
+          Object.values(q.opsi_gambar || {}).some(Boolean)
+        );
+      }
+      const saved = (state.exams || []).find(e => e.id === ex.id);
+      if (!saved) return true;
+      return getComparableExamJson(ex) !== getComparableExamJson(saved);
+    }
+
     function showEditorStartModal() {
       const modal = document.getElementById('modal-container');
       const prevEx = state.currentExam;
+      const showResume = hasUnsavedCurrentExam();
       modal.classList.remove('hidden');
       modal.innerHTML = `
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-pop-in space-y-5">
@@ -3410,7 +3671,7 @@ KUNCI JAWABAN
               </div>
               <div>
                 <h3 class="text-base font-extrabold text-slate-900">Editor Soal</h3>
-                <p class="text-xs text-slate-500">Pilih langkah sebelum menyusun butir soal</p>
+                <p class="text-xs text-slate-500">${showResume ? 'Ada draf yang belum disimpan, atau buat naskah baru' : 'Klik tombol di bawah untuk mulai menyusun naskah soal baru'}</p>
               </div>
             </div>
             <button type="button" id="editor-start-close" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition">
@@ -3423,13 +3684,13 @@ KUNCI JAWABAN
               <i data-lucide="plus-circle" class="w-4 h-4"></i>
               <span>+ Buat Naskah Soal Baru</span>
             </button>
-            ${prevEx ? `
-              <button type="button" id="btn-editor-resume-prev" class="w-full py-3 px-4 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-left flex items-center justify-between gap-3 transition">
+            ${showResume ? `
+              <button type="button" id="btn-editor-resume-prev" class="w-full py-3 px-4 rounded-2xl bg-amber-50/70 hover:bg-amber-100/70 text-slate-700 border border-amber-200 text-left flex items-center justify-between gap-3 transition">
                 <div class="min-w-0">
-                  <div class="text-xs font-bold text-slate-800">Lanjutkan Naskah Sebelumnya</div>
-                  <div class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(prevEx.mapel || '-')} • Kelas ${escapeHtml(prevEx.kelas || '-')} • ${prevEx.questions?.length || 0} Soal</div>
+                  <div class="text-xs font-bold text-amber-900">Lanjutkan Naskah Sebelumnya (Belum Disimpan)</div>
+                  <div class="text-[11px] text-amber-700 truncate mt-0.5">${escapeHtml(prevEx.mapel || '-')} • Kelas ${escapeHtml(prevEx.kelas || '-')} • ${prevEx.questions?.length || 0} Soal</div>
                 </div>
-                <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                <i data-lucide="arrow-right" class="w-4 h-4 text-amber-600 shrink-0"></i>
               </button>
             ` : ''}
           </div>
@@ -3744,6 +4005,10 @@ KUNCI JAWABAN
               </div>
               <div class="flex items-center gap-2.5">
                 ${state.activeMenu === 'editor' && state.currentExam ? `
+                  <span id="autosave-status-badge" title="Penyimpanan otomatis latar belakang setiap 3 menit" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${state.lastAutoSaveStatus === 'offline' ? 'bg-amber-50 text-amber-800 border-amber-200' : (state.lastAutoSaveStatus === 'saved' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200')}">
+                    <span class="w-1.5 h-1.5 rounded-full ${state.lastAutoSaveStatus === 'offline' ? 'bg-amber-500' : (state.lastAutoSaveStatus === 'saved' ? 'bg-emerald-500' : 'bg-slate-400')}"></span>
+                    <span>${escapeHtml(state.lastAutoSaveLabel || 'Auto-simpan 3m')}</span>
+                  </span>
                   <button type="button" id="btn-save-exam" class="px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm shadow-emerald-600/20 flex items-center gap-1.5 transition">
                     <i data-lucide="save" class="w-3.5 h-3.5"></i>
                     <span>Simpan Naskah</span>
@@ -7325,6 +7590,8 @@ KUNCI JAWABAN
       if (state.currentUser?.role === 'admin') {
         subscribeLoginLogs();
       }
+      startExamAutoSaveScheduler();
+      syncPendingExamsToCloud();
       renderApp();
     })();
   </script>
