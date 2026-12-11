@@ -2460,34 +2460,101 @@ KUNCI JAWABAN
         .replace(/\n/g, '<br/>');
     }
 
-    // Kompresi gambar ke Base64 agar ringan di Firestore (< 200KB)
-    function compressImageToBase64(file, maxWidth = 500) {
+    // Kompresi gambar ke Base64 agar ringan di Firestore (< 200KB), dengan dekoder andal agar gambar tidak pernah blank
+    function readFileAsDataUrl(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            let width = img.width;
-            let height = img.height;
-            if (width > maxWidth) {
-              height = Math.round((height * maxWidth) / width);
-              width = maxWidth;
-            }
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(0, 0, width, height);
-            ctx.drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL('image/jpeg', 0.8));
-          };
-          img.onerror = reject;
-          img.src = e.target.result;
-        };
+        reader.onload = (e) => resolve(e.target.result);
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
+    }
+
+    async function compressImageToBase64(file, maxWidth = 500) {
+      if (!file) throw new Error('File tidak valid');
+      const dataUrl = await readFileAsDataUrl(file);
+      const isDirectWebType = /^(image\/(png|jpe?g|webp|gif|svg\+xml))$/i.test(file.type || '') || /\.(png|jpe?g|webp|gif|svg)$/i.test(file.name || '');
+
+      // Jika ukuran file sudah ringan (< 180 KB) dan bukan SVG raksasa, pakai langsung data asli agar tidak terdistorsi/blank di canvas
+      if (isDirectWebType && file.size <= 180 * 1024 && !/svg/i.test(file.type || file.name || '')) {
+        try {
+          if (typeof createImageBitmap === 'function') {
+            const bmpCheck = await createImageBitmap(file);
+            const tooWide = bmpCheck.width > maxWidth * 1.8;
+            bmpCheck.close();
+            if (!tooWide) return dataUrl;
+          } else {
+            return dataUrl;
+          }
+        } catch (e) {
+          return dataUrl;
+        }
+      }
+
+      let source = null;
+      let shouldCloseBitmap = false;
+      let natW = 0;
+      let natH = 0;
+
+      if (typeof createImageBitmap === 'function') {
+        try {
+          source = await createImageBitmap(file);
+          shouldCloseBitmap = true;
+          natW = source.width;
+          natH = source.height;
+        } catch (e) {
+          source = null;
+        }
+      }
+
+      if (!source) {
+        const img = new Image();
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+          img.src = dataUrl;
+        });
+        if (typeof img.decode === 'function') {
+          try { await img.decode(); } catch (e) { }
+        }
+        source = img;
+        natW = img.naturalWidth || img.width;
+        natH = img.naturalHeight || img.height;
+      }
+
+      if (!natW || !natH) {
+        if (shouldCloseBitmap && source?.close) source.close();
+        return dataUrl;
+      }
+
+      let width = natW;
+      let height = natH;
+      if (width > maxWidth) {
+        height = Math.max(1, Math.round((height * maxWidth) / width));
+        width = maxWidth;
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      const isPngLike = /png|webp|svg/i.test(file.type || file.name || '');
+
+      if (isPngLike) {
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(source, 0, 0, width, height);
+        const pngOut = canvas.toDataURL('image/png');
+        if (pngOut.length <= 240 * 1024) {
+          if (shouldCloseBitmap && source?.close) source.close();
+          return pngOut;
+        }
+      }
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(source, 0, 0, width, height);
+      if (shouldCloseBitmap && source?.close) source.close();
+      return canvas.toDataURL('image/jpeg', 0.85);
     }
 
     // ==========================================
@@ -4081,7 +4148,7 @@ KUNCI JAWABAN
                         </div>
                         ${q.opsi_gambar?.[opt] ? `
                           <div class="ml-9 p-2 rounded-xl bg-slate-50 border border-slate-200 inline-flex items-center gap-2">
-                            <img src="${q.opsi_gambar[opt]}" alt="Gambar Opsi ${opt}" class="h-16 w-auto max-w-[140px] rounded-lg object-contain bg-white border border-slate-200" />
+                            <img src="${q.opsi_gambar[opt]}" alt="Gambar Opsi ${opt}" class="h-16 w-auto max-w-[140px] rounded-lg object-contain bg-slate-100 border border-slate-200 p-0.5" />
                             <button type="button" data-remove-opt-img-idx="${index}" data-remove-opt-img-key="${opt}" class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold hover:bg-rose-200 transition">Hapus</button>
                           </div>
                         ` : ''}
