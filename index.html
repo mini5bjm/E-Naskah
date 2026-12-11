@@ -149,30 +149,40 @@
     }
 
     .sheet-img-stim {
-      height: var(--sheet-stim-max-h, 60px);
+      height: var(--sheet-stim-max-h, 74px);
       width: auto;
-      max-width: min(100%, var(--sheet-stim-max-w, 240px));
+      max-width: min(100%, var(--sheet-stim-max-w, 300px));
       object-fit: contain;
       object-position: left center;
       display: block;
     }
 
     .sheet-img-q {
-      height: var(--sheet-q-max-h, 54px);
+      height: var(--sheet-q-max-h, 64px);
       width: auto;
-      max-width: min(100%, var(--sheet-q-max-w, 190px));
+      max-width: min(100%, var(--sheet-q-max-w, 240px));
       object-fit: contain;
       object-position: left center;
       display: block;
     }
 
+    .sheet-img-q.sheet-img-calc {
+      height: var(--sheet-calc-q-max-h, 68px);
+      max-width: min(100%, var(--sheet-calc-q-max-w, 265px));
+    }
+
     .sheet-img-opt {
-      height: var(--sheet-opt-max-h, 52px);
+      height: var(--sheet-opt-max-h, 62px);
       width: auto;
-      max-width: min(100%, var(--sheet-opt-max-w, 155px));
+      max-width: min(100%, var(--sheet-opt-max-w, 195px));
       object-fit: contain;
       object-position: left center;
       display: block;
+    }
+
+    .sheet-img-opt.sheet-img-calc {
+      height: var(--sheet-calc-opt-max-h, 68px);
+      max-width: min(100%, var(--sheet-calc-opt-max-w, 205px));
     }
 
     [data-fit-compact="true"] .sheet-exam-title {
@@ -1828,22 +1838,30 @@ KUNCI JAWABAN
       });
     }
 
-    function getCustomImageInlineStyle(rawW, rawH, defaultMaxH = 54, extraStyle = '') {
+    function isCalculationImageQuestion(q) {
+      if (!q) return false;
+      const text = `${q.stimulus_judul || ''} ${q.pertanyaan || ''} ${q.pertanyaan_bawah || ''}`
+        .replace(/<[^>]+>/g, ' ')
+        .toLowerCase();
+      return /(banyak|hitung|jumlah|penjumlahan|pengurangan|perkalian|pembagian|operasi|nilai tempat|kalimat matematika|berapa|pecahan|diagram|ukur|panjang|berat|keliling|luas|volume|uang|rupiah|pukul|jam\b|\+|\-|\×|\÷|=)/.test(text);
+    }
+
+    function getCustomImageInlineStyle(rawW, rawH, defaultMaxH = 64, extraStyle = '') {
       return `height: ${defaultMaxH}px; max-width: 100%; width: auto; object-fit: contain;${extraStyle}`;
     }
 
-    function getQuestionImageInlineStyle(q, defaultMaxH = 54, extraStyle = '') {
+    function getQuestionImageInlineStyle(q, defaultMaxH = 64, extraStyle = '') {
       return getCustomImageInlineStyle(null, null, defaultMaxH, extraStyle);
     }
 
     const MAX_EXAM_PAGES = 3;
     const EXAM_FIT_PROFILES = [
-      { level: 0, label: 'Normal', fontPt: 11.5, titlePt: 12, lineHeight: 1.38, padV: 8, padBottom: 10, padH: 12, qGapPx: 7, qGapPt: 4, imgScale: 1.0, stimMaxW: 240, stimMaxH: 60, qMaxW: 190, qMaxH: 54, optMaxW: 155, optMaxH: 52, wordWidthCm: 18.6, wordWidthPx: 703 },
-      { level: 1, label: 'Ringkas', fontPt: 10.6, titlePt: 11.2, lineHeight: 1.26, padV: 7, padBottom: 7.5, padH: 11, qGapPx: 4, qGapPt: 2.5, imgScale: 0.9, stimMaxW: 220, stimMaxH: 54, qMaxW: 175, qMaxH: 48, optMaxW: 145, optMaxH: 46, wordWidthCm: 18.8, wordWidthPx: 710 },
-      { level: 2, label: 'Padat', fontPt: 9.8, titlePt: 10.4, lineHeight: 1.2, padV: 6, padBottom: 6.5, padH: 10, qGapPx: 2.5, qGapPt: 1.8, imgScale: 0.8, stimMaxW: 200, stimMaxH: 48, qMaxW: 160, qMaxH: 44, optMaxW: 135, optMaxH: 42, wordWidthCm: 19.0, wordWidthPx: 718 },
-      { level: 3, label: 'Sangat Padat', fontPt: 9.0, titlePt: 9.6, lineHeight: 1.14, padV: 5, padBottom: 5.5, padH: 9, qGapPx: 1.8, qGapPt: 1.1, imgScale: 0.72, stimMaxW: 180, stimMaxH: 44, qMaxW: 145, qMaxH: 40, optMaxW: 120, optMaxH: 38, wordWidthCm: 19.2, wordWidthPx: 726 },
-      { level: 4, label: 'Ultra Padat', fontPt: 8.2, titlePt: 8.8, lineHeight: 1.09, padV: 4.5, padBottom: 5, padH: 8.5, qGapPx: 1.2, qGapPt: 0.7, imgScale: 0.62, stimMaxW: 160, stimMaxH: 38, qMaxW: 130, qMaxH: 36, optMaxW: 108, optMaxH: 34, wordWidthCm: 19.3, wordWidthPx: 729 },
-      { level: 5, label: 'Maksimal 3 Hal', fontPt: 7.5, titlePt: 8.2, lineHeight: 1.05, padV: 4, padBottom: 4.5, padH: 8, qGapPx: 0.8, qGapPt: 0.4, imgScale: 0.54, stimMaxW: 145, stimMaxH: 34, qMaxW: 115, qMaxH: 32, optMaxW: 96, optMaxH: 30, wordWidthCm: 19.4, wordWidthPx: 733 }
+      { level: 0, label: 'Normal', fontPt: 11.5, titlePt: 12, lineHeight: 1.38, padV: 8, padBottom: 10, padH: 12, qGapPx: 7, qGapPt: 4, imgScale: 1.0, stimMaxW: 300, stimMaxH: 74, qMaxW: 240, qMaxH: 64, calcQMaxW: 265, calcQMaxH: 68, optMaxW: 195, optMaxH: 62, calcOptMaxW: 205, calcOptMaxH: 68, wordWidthCm: 18.6, wordWidthPx: 703 },
+      { level: 1, label: 'Ringkas', fontPt: 10.6, titlePt: 11.2, lineHeight: 1.26, padV: 7, padBottom: 7.5, padH: 11, qGapPx: 4, qGapPt: 2.5, imgScale: 0.9, stimMaxW: 270, stimMaxH: 66, qMaxW: 220, qMaxH: 58, calcQMaxW: 245, calcQMaxH: 62, optMaxW: 180, optMaxH: 56, calcOptMaxW: 190, calcOptMaxH: 62, wordWidthCm: 18.8, wordWidthPx: 710 },
+      { level: 2, label: 'Padat', fontPt: 9.8, titlePt: 10.4, lineHeight: 1.2, padV: 6, padBottom: 6.5, padH: 10, qGapPx: 2.5, qGapPt: 1.8, imgScale: 0.8, stimMaxW: 245, stimMaxH: 58, qMaxW: 200, qMaxH: 52, calcQMaxW: 220, calcQMaxH: 56, optMaxW: 165, optMaxH: 50, calcOptMaxW: 175, calcOptMaxH: 56, wordWidthCm: 19.0, wordWidthPx: 718 },
+      { level: 3, label: 'Sangat Padat', fontPt: 9.0, titlePt: 9.6, lineHeight: 1.14, padV: 5, padBottom: 5.5, padH: 9, qGapPx: 1.8, qGapPt: 1.1, imgScale: 0.72, stimMaxW: 215, stimMaxH: 50, qMaxW: 180, qMaxH: 46, calcQMaxW: 195, calcQMaxH: 50, optMaxW: 150, optMaxH: 44, calcOptMaxW: 160, calcOptMaxH: 50, wordWidthCm: 19.2, wordWidthPx: 726 },
+      { level: 4, label: 'Ultra Padat', fontPt: 8.2, titlePt: 8.8, lineHeight: 1.09, padV: 4.5, padBottom: 5, padH: 8.5, qGapPx: 1.2, qGapPt: 0.7, imgScale: 0.62, stimMaxW: 190, stimMaxH: 44, qMaxW: 160, qMaxH: 40, calcQMaxW: 175, calcQMaxH: 44, optMaxW: 135, optMaxH: 38, calcOptMaxW: 145, calcOptMaxH: 44, wordWidthCm: 19.3, wordWidthPx: 729 },
+      { level: 5, label: 'Maksimal 3 Hal', fontPt: 7.5, titlePt: 8.2, lineHeight: 1.05, padV: 4, padBottom: 4.5, padH: 8, qGapPx: 0.8, qGapPt: 0.4, imgScale: 0.54, stimMaxW: 170, stimMaxH: 38, qMaxW: 140, qMaxH: 36, calcQMaxW: 155, calcQMaxH: 40, optMaxW: 120, optMaxH: 34, calcOptMaxW: 130, calcOptMaxH: 38, wordWidthCm: 19.4, wordWidthPx: 733 }
     ];
 
     function getExamFitProfile(level = 0) {
@@ -1863,8 +1881,12 @@ KUNCI JAWABAN
       sheet.style.setProperty('--sheet-stim-max-w', `${p.stimMaxW}px`);
       sheet.style.setProperty('--sheet-q-max-h', `${p.qMaxH}px`);
       sheet.style.setProperty('--sheet-q-max-w', `${p.qMaxW}px`);
+      sheet.style.setProperty('--sheet-calc-q-max-h', `${p.calcQMaxH}px`);
+      sheet.style.setProperty('--sheet-calc-q-max-w', `${p.calcQMaxW}px`);
       sheet.style.setProperty('--sheet-opt-max-h', `${p.optMaxH}px`);
       sheet.style.setProperty('--sheet-opt-max-w', `${p.optMaxW}px`);
+      sheet.style.setProperty('--sheet-calc-opt-max-h', `${p.calcOptMaxH}px`);
+      sheet.style.setProperty('--sheet-calc-opt-max-w', `${p.calcOptMaxW}px`);
       sheet.dataset.fitLevel = String(p.level);
       sheet.dataset.fitCompact = p.level > 0 ? 'true' : 'false';
       return p;
@@ -2016,12 +2038,16 @@ KUNCI JAWABAN
           else layoutMode = 'vertical';
         }
 
+        const isCalc = isCalculationImageQuestion(q);
+        const optW = isCalc ? profile.calcOptMaxW : profile.optMaxW;
+        const optH = isCalc ? profile.calcOptMaxH : profile.optMaxH;
+
         const cellHtml = (opt, widthPct = '100%') => {
           const t = (q.opsi?.[opt] || '').trim();
           const img = q.opsi_gambar?.[opt];
           return `<td style="width: ${widthPct}; vertical-align: top; padding: 0pt 6pt 0pt 0; word-wrap: break-word;">
             <span>${opt}.</span> ${formatMixedText(t)}
-            ${img ? `<div style="margin-top: 2pt;"><img src="${img}" ${formatWordContainedImageAttrs(img, imgDimMap, profile.optMaxW, profile.optMaxH, ' border: 0.75pt solid #94a3b8;')} /></div>` : ''}
+            ${img ? `<div style="margin-top: 2pt;"><img src="${img}" ${formatWordContainedImageAttrs(img, imgDimMap, optW, optH, ' border: 0.75pt solid #94a3b8;')} /></div>` : ''}
           </td>`;
         };
 
@@ -2042,11 +2068,16 @@ KUNCI JAWABAN
         return `<table style="width: 100%; table-layout: fixed; margin-top: 0pt; margin-bottom: 0pt; border-collapse: collapse;">${opts.map(o => `<tr>${cellHtml(o, '100%')}</tr>`).join('')}</table>`;
       };
 
-      const renderWordStemAndImage = (q) => `
+      const renderWordStemAndImage = (q) => {
+        const isCalc = isCalculationImageQuestion(q);
+        const qW = isCalc ? profile.calcQMaxW : profile.qMaxW;
+        const qH = isCalc ? profile.calcQMaxH : profile.qMaxH;
+        return `
         <div>${formatMixedText(q.pertanyaan)}</div>
-        ${q.gambar_base64 ? `<div style="margin: 3pt 0;"><img src="${q.gambar_base64}" ${formatWordQuestionImageAttrs(q, imgDimMap, profile.qMaxW, profile.qMaxH, profile.imgScale)} /></div>` : ''}
+        ${q.gambar_base64 ? `<div style="margin: 3pt 0;"><img src="${q.gambar_base64}" ${formatWordQuestionImageAttrs(q, imgDimMap, qW, qH, profile.imgScale)} /></div>` : ''}
         ${(q.gambar_base64 && q.pertanyaan_bawah) ? `<div style="margin-top: 2pt;">${formatMixedText(q.pertanyaan_bawah)}</div>` : ''}
       `;
+      };
 
       const shuffledWordMatchChoices = getShuffledMatchChoices(ex, numberedMatch);
       const qPadBottom = `${profile.qGapPt}pt`;
@@ -4841,11 +4872,11 @@ KUNCI JAWABAN
         `;
       };
 
-      const renderStemAndImage = (q, defaultMaxH = 72, extraStyle = '') => `
+      const renderStemAndImage = (q, defaultMaxH = 64, extraStyle = '') => `
         <div>${formatMixedText(q.pertanyaan)}</div>
         ${q.gambar_base64 ? `
           <div style="margin: 4px 0;">
-            <img class="sheet-img-q" src="${q.gambar_base64}" style="${extraStyle}" />
+            <img class="sheet-img-q${isCalculationImageQuestion(q) ? ' sheet-img-calc' : ''}" src="${q.gambar_base64}" style="${extraStyle}" />
           </div>
         ` : ''}
         ${(q.gambar_base64 && q.pertanyaan_bawah) ? `<div style="margin-top: 2px;">${formatMixedText(q.pertanyaan_bawah)}</div>` : ''}
@@ -4951,7 +4982,7 @@ KUNCI JAWABAN
                           <span style="flex-shrink: 0; font-weight: ${includeAnswerKey && q.kunci_jawaban === opt ? 'bold' : 'normal'}; text-decoration: ${includeAnswerKey && q.kunci_jawaban === opt ? 'underline' : 'none'};">${opt}.</span>
                           <div style="flex: 1; word-break: break-word; min-width: 0;">
                             ${optText ? `<div>${formatMixedText(optText)}</div>` : ''}
-                            ${optImg ? `<img class="sheet-img-opt" src="${optImg}" style="margin-top: ${optText ? '3px' : '0'}; border: 0.75pt solid #94a3b8; border-radius: 5px; background: #fff;" />` : ''}
+                            ${optImg ? `<img class="sheet-img-opt${isCalculationImageQuestion(q) ? ' sheet-img-calc' : ''}" src="${optImg}" style="margin-top: ${optText ? '3px' : '0'}; border: 0.75pt solid #94a3b8; border-radius: 5px; background: #fff;" />` : ''}
                           </div>
                         </div>
                       `;
