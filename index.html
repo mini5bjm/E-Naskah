@@ -1825,33 +1825,22 @@ KUNCI JAWABAN
       });
     }
 
-    function getCustomImageInlineStyle(rawW, rawH, defaultMaxH = 115, extraStyle = '') {
-      const w = parseInt(rawW, 10);
-      const h = parseInt(rawH, 10);
-      if (w > 0 && h > 0) {
-        return `width: ${w}px; height: ${h}px; max-width: 100%;${extraStyle}`;
-      }
-      if (w > 0) {
-        return `width: ${w}px; height: auto; max-width: 100%;${extraStyle}`;
-      }
-      if (h > 0) {
-        return `height: ${h}px; width: auto; max-width: 100%; object-fit: contain;${extraStyle}`;
-      }
-      return `max-height: ${defaultMaxH}px; max-width: 100%; width: auto; object-fit: contain;${extraStyle}`;
+    function getCustomImageInlineStyle(rawW, rawH, defaultMaxH = 92, extraStyle = '') {
+      return `max-height: ${defaultMaxH}px; max-width: 100%; width: auto; height: auto; object-fit: contain;${extraStyle}`;
     }
 
-    function getQuestionImageInlineStyle(q, defaultMaxH = 115, extraStyle = '') {
-      return getCustomImageInlineStyle(q?.gambar_width, q?.gambar_height, defaultMaxH, extraStyle);
+    function getQuestionImageInlineStyle(q, defaultMaxH = 92, extraStyle = '') {
+      return getCustomImageInlineStyle(null, null, defaultMaxH, extraStyle);
     }
 
-    const MAX_EXAM_PAGES = 4;
+    const MAX_EXAM_PAGES = 3;
     const EXAM_FIT_PROFILES = [
       { level: 0, label: 'Normal', fontPt: 11.5, titlePt: 12, lineHeight: 1.38, padV: 8, padBottom: 10, padH: 12, qGapPx: 7, qGapPt: 4, imgScale: 1.0, stimMaxW: 210, stimMaxH: 115, qMaxW: 155, qMaxH: 92, optMaxW: 105, optMaxH: 76, wordWidthCm: 18.6, wordWidthPx: 703 },
-      { level: 1, label: 'Ringkas', fontPt: 10.7, titlePt: 11.2, lineHeight: 1.28, padV: 7, padBottom: 8, padH: 11, qGapPx: 4.5, qGapPt: 2.8, imgScale: 0.85, stimMaxW: 180, stimMaxH: 96, qMaxW: 135, qMaxH: 78, optMaxW: 90, optMaxH: 64, wordWidthCm: 18.8, wordWidthPx: 710 },
-      { level: 2, label: 'Padat', fontPt: 10.0, titlePt: 10.5, lineHeight: 1.22, padV: 6, padBottom: 7, padH: 10, qGapPx: 3, qGapPt: 2.0, imgScale: 0.72, stimMaxW: 155, stimMaxH: 80, qMaxW: 115, qMaxH: 66, optMaxW: 78, optMaxH: 54, wordWidthCm: 19.0, wordWidthPx: 718 },
-      { level: 3, label: 'Sangat Padat', fontPt: 9.2, titlePt: 9.8, lineHeight: 1.16, padV: 5.5, padBottom: 6, padH: 9, qGapPx: 2, qGapPt: 1.3, imgScale: 0.58, stimMaxW: 130, stimMaxH: 66, qMaxW: 96, qMaxH: 54, optMaxW: 66, optMaxH: 46, wordWidthCm: 19.2, wordWidthPx: 726 },
-      { level: 4, label: 'Ultra Padat', fontPt: 8.5, titlePt: 9.2, lineHeight: 1.12, padV: 5, padBottom: 5.5, padH: 8.5, qGapPx: 1.5, qGapPt: 0.9, imgScale: 0.48, stimMaxW: 110, stimMaxH: 54, qMaxW: 82, qMaxH: 45, optMaxW: 56, optMaxH: 38, wordWidthCm: 19.3, wordWidthPx: 729 },
-      { level: 5, label: 'Maksimal 4 Hal', fontPt: 7.8, titlePt: 8.6, lineHeight: 1.07, padV: 4.5, padBottom: 5, padH: 8, qGapPx: 1, qGapPt: 0.5, imgScale: 0.38, stimMaxW: 92, stimMaxH: 44, qMaxW: 70, qMaxH: 38, optMaxW: 48, optMaxH: 32, wordWidthCm: 19.4, wordWidthPx: 733 }
+      { level: 1, label: 'Ringkas', fontPt: 10.6, titlePt: 11.2, lineHeight: 1.26, padV: 7, padBottom: 7.5, padH: 11, qGapPx: 4, qGapPt: 2.5, imgScale: 0.85, stimMaxW: 175, stimMaxH: 92, qMaxW: 130, qMaxH: 74, optMaxW: 86, optMaxH: 60, wordWidthCm: 18.8, wordWidthPx: 710 },
+      { level: 2, label: 'Padat', fontPt: 9.8, titlePt: 10.4, lineHeight: 1.2, padV: 6, padBottom: 6.5, padH: 10, qGapPx: 2.5, qGapPt: 1.8, imgScale: 0.72, stimMaxW: 148, stimMaxH: 76, qMaxW: 110, qMaxH: 62, optMaxW: 72, optMaxH: 50, wordWidthCm: 19.0, wordWidthPx: 718 },
+      { level: 3, label: 'Sangat Padat', fontPt: 9.0, titlePt: 9.6, lineHeight: 1.14, padV: 5, padBottom: 5.5, padH: 9, qGapPx: 1.8, qGapPt: 1.1, imgScale: 0.58, stimMaxW: 122, stimMaxH: 62, qMaxW: 90, qMaxH: 50, optMaxW: 60, optMaxH: 42, wordWidthCm: 19.2, wordWidthPx: 726 },
+      { level: 4, label: 'Ultra Padat', fontPt: 8.2, titlePt: 8.8, lineHeight: 1.09, padV: 4.5, padBottom: 5, padH: 8.5, qGapPx: 1.2, qGapPt: 0.7, imgScale: 0.46, stimMaxW: 102, stimMaxH: 50, qMaxW: 76, qMaxH: 42, optMaxW: 50, optMaxH: 34, wordWidthCm: 19.3, wordWidthPx: 729 },
+      { level: 5, label: 'Maksimal 3 Hal', fontPt: 7.5, titlePt: 8.2, lineHeight: 1.05, padV: 4, padBottom: 4.5, padH: 8, qGapPx: 0.8, qGapPt: 0.4, imgScale: 0.36, stimMaxW: 84, stimMaxH: 40, qMaxW: 64, qMaxH: 34, optMaxW: 42, optMaxH: 28, wordWidthCm: 19.4, wordWidthPx: 733 }
     ];
 
     function getExamFitProfile(level = 0) {
@@ -1886,39 +1875,12 @@ KUNCI JAWABAN
       styleEl.textContent = `@media print { @page { size: A4 portrait; margin: ${profile.padV}mm ${profile.padH}mm ${profile.padBottom}mm ${profile.padH}mm; } }`;
     }
 
-    function formatWordCustomImageAttrs(src, rawW, rawH, imgDimMap, defaultMaxW = 155, defaultMaxH = 92, imgScale = 1) {
-      const customW = parseInt(rawW, 10);
-      const customH = parseInt(rawH, 10);
-      const dim = imgDimMap && src ? imgDimMap[src] : null;
-      const scale = Number(imgScale) > 0 ? Number(imgScale) : 1;
-      const clampW = (val) => Math.min(650, Math.max(20, Math.round(val)));
-
-      if (customW > 0 && customH > 0) {
-        const w = clampW(customW * scale);
-        const h = Math.max(16, Math.round(customH * scale));
-        return `width="${w}" height="${h}" style="width: ${w}px; height: ${h}px;"`;
-      }
-      if (customW > 0) {
-        const w = clampW(customW * scale);
-        if (dim && dim.w > 0 && dim.h > 0) {
-          const h = Math.max(16, Math.round(w * (dim.h / dim.w)));
-          return `width="${w}" height="${h}" style="width: ${w}px; height: ${h}px;"`;
-        }
-        return `width="${w}" style="width: ${w}px;"`;
-      }
-      if (customH > 0) {
-        const h = Math.max(16, Math.round(customH * scale));
-        if (dim && dim.w > 0 && dim.h > 0) {
-          const w = clampW(Math.round(h * (dim.w / dim.h)));
-          return `width="${w}" height="${h}" style="width: ${w}px; height: ${h}px;"`;
-        }
-        return `height="${h}" style="height: ${h}px;"`;
-      }
+    function formatWordCustomImageAttrs(src, rawW, rawH, imgDimMap, defaultMaxW = 155, defaultMaxH = 92) {
       return formatWordContainedImageAttrs(src, imgDimMap, defaultMaxW, defaultMaxH);
     }
 
-    function formatWordQuestionImageAttrs(q, imgDimMap, defaultMaxW = 155, defaultMaxH = 92, imgScale = 1) {
-      return formatWordCustomImageAttrs(q?.gambar_base64, q?.gambar_width, q?.gambar_height, imgDimMap, defaultMaxW, defaultMaxH, imgScale);
+    function formatWordQuestionImageAttrs(q, imgDimMap, defaultMaxW = 155, defaultMaxH = 92) {
+      return formatWordContainedImageAttrs(q?.gambar_base64, imgDimMap, defaultMaxW, defaultMaxH);
     }
 
     function formatWordContainedImageAttrs(src, imgDimMap, maxW, maxH, extraStyle = '') {
@@ -4557,21 +4519,11 @@ KUNCI JAWABAN
         </button>
       `).join('');
 
-      const renderImageSizePanelHtml = ({ index, target, src, wVal, hVal, defaultMaxH, removeAttr, removeLabel, altLabel }) => `
+      const renderImageSizePanelHtml = ({ index, target, src, defaultMaxH, removeAttr, removeLabel, altLabel }) => `
         <div class="inline-flex flex-wrap items-center gap-2.5 p-2 rounded-2xl bg-slate-50 border border-slate-200 max-w-full">
-          <img src="${src}" alt="${altLabel}" data-img-preview="${target}_${index}" style="${getCustomImageInlineStyle(wVal, hVal, defaultMaxH)}" class="rounded-xl border border-slate-200 bg-white max-w-full" />
-          <div class="flex flex-wrap items-center gap-1.5">
-            <label class="inline-flex items-center gap-1 bg-white px-2 py-1 rounded-xl border border-slate-200" title="Lebar gambar (px)">
-              <span class="text-[10px] font-bold text-slate-500">L</span>
-              <input type="number" min="40" max="650" step="10" data-img-dim-target="${target}" data-img-dim-axis="width" data-idx="${index}" value="${wVal || ''}" placeholder="Auto" class="q-img-dim-input w-12 text-xs font-bold text-slate-800 focus:outline-none bg-transparent" />
-            </label>
-            <span class="text-[10px] text-slate-400 font-bold">&times;</span>
-            <label class="inline-flex items-center gap-1 bg-white px-2 py-1 rounded-xl border border-slate-200" title="Tinggi gambar (px)">
-              <span class="text-[10px] font-bold text-slate-500">T</span>
-              <input type="number" min="30" max="450" step="10" data-img-dim-target="${target}" data-img-dim-axis="height" data-idx="${index}" value="${hVal || ''}" placeholder="Auto" class="q-img-dim-input w-12 text-xs font-bold text-slate-800 focus:outline-none bg-transparent" />
-            </label>
-            <span class="text-[10px] text-slate-400">px</span>
-            <button type="button" data-img-preset-target="${target}" data-img-preset-w="auto" data-idx="${index}" class="q-img-preset-btn px-2 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-bold transition" title="Kembalikan ukuran otomatis">Auto</button>
+          <img src="${src}" alt="${altLabel}" data-img-preview="${target}_${index}" style="${getCustomImageInlineStyle(null, null, defaultMaxH)}" class="rounded-xl border border-slate-200 bg-white max-w-full" />
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-medium text-slate-500">Ukuran otomatis</span>
             <button type="button" ${removeAttr}="${index}" class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold hover:bg-rose-200 transition" title="${removeLabel}">
               Hapus
             </button>
@@ -7044,49 +6996,6 @@ KUNCI JAWABAN
             } catch (err) {
               showToast("Gagal memproses gambar.", "error");
             }
-          });
-        });
-
-        // Unified Image Size Controls (Gambar Pengantar & Gambar Soal)
-        const getDimFieldsForTarget = (target) => target === 'stimulus'
-          ? { w: 'stimulus_gambar_width', h: 'stimulus_gambar_height', defMaxH: 88 }
-          : { w: 'gambar_width', h: 'gambar_height', defMaxH: 88 };
-
-        document.querySelectorAll('.q-img-dim-input').forEach(inp => {
-          inp.addEventListener('input', (e) => {
-            const idx = parseInt(inp.getAttribute('data-idx'), 10);
-            const target = inp.getAttribute('data-img-dim-target') || 'question';
-            const axis = inp.getAttribute('data-img-dim-axis') || 'width';
-            const cfg = getDimFieldsForTarget(target);
-            const field = axis === 'height' ? cfg.h : cfg.w;
-            const rawVal = e.target.value.trim();
-            const parsed = parseInt(rawVal, 10);
-            if (!ex.questions[idx]) return;
-            ex.questions[idx][field] = (rawVal && parsed > 0) ? parsed : null;
-            savePersistedUIState();
-            const previewImg = document.querySelector(`img[data-img-preview="${target}_${idx}"]`);
-            if (previewImg) {
-              previewImg.setAttribute('style', getCustomImageInlineStyle(ex.questions[idx][cfg.w], ex.questions[idx][cfg.h], cfg.defMaxH));
-            }
-          });
-        });
-
-        document.querySelectorAll('.q-img-preset-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const idx = parseInt(btn.getAttribute('data-idx'), 10);
-            const target = btn.getAttribute('data-img-preset-target') || 'question';
-            const presetW = btn.getAttribute('data-img-preset-w');
-            const cfg = getDimFieldsForTarget(target);
-            if (!ex.questions[idx]) return;
-            if (presetW === 'auto') {
-              ex.questions[idx][cfg.w] = null;
-              ex.questions[idx][cfg.h] = null;
-            } else {
-              ex.questions[idx][cfg.w] = parseInt(presetW, 10);
-              ex.questions[idx][cfg.h] = null;
-            }
-            savePersistedUIState();
-            renderApp();
           });
         });
 
